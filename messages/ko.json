@@ -26,39 +26,16 @@
     "title": "지금까지의",
     "titleHighlight": "커리어",
     "description": "프론트엔드, API, 데이터베이스, IoT를 아우르는 풀스택 웹 개발 경험입니다.",
-    "experienceTitle": "업무 경험",
-    "viewDetails": "자세히 보기",
+    "experienceTitle": "커리어 타임라인",
+    "viewDetails": "전체 보기",
     "responsibilities": "담당 업무",
     "technologies": "사용 기술",
-    "experience": [
-      {
-        "company": "FPT Software",
-        "role": "프론트엔드 개발 인턴",
-        "period": "2025년 1월 – 2025년 4월",
-        "description": "VueJS와 NuxtJS로 반응형 UI를 개발하고 REST API를 연동했으며 다양한 기기 호환성을 개선했습니다.",
-        "responsibilities": [
-          "VueJS와 NuxtJS를 사용해 반응형 웹 인터페이스를 개발하고 유지보수했습니다.",
-          "RESTful API를 연동하고 백엔드 개발자와 협업해 원활한 데이터 흐름을 구현했습니다.",
-          "UI 문제를 찾아 해결했습니다.",
-          "다양한 기기와 브라우저 간 호환성을 개선했습니다.",
-          "최신 개발 도구를 활용해 코드 품질과 개발 효율을 유지했습니다."
-        ],
-        "stack": "VueJS, NuxtJS, JavaScript, RESTful APIs"
-      },
-      {
-        "company": "MindX",
-        "role": "코딩 강사",
-        "period": "2026년 5월 – 현재",
-        "description": "실습 중심 수업으로 프로그래밍과 로보틱스를 가르치고 코딩 및 문제 해결을 지도합니다.",
-        "responsibilities": [
-          "Python, JavaScript, HTML, CSS, 로보틱스를 활용해 프로그래밍 개념과 실습을 가르칩니다.",
-          "실습 프로젝트를 통해 학생들의 문제 해결력과 논리적 사고력 향상을 돕습니다.",
-          "프로그래밍 연습과 실습 활동 중 학생들을 지원합니다.",
-          "다른 강사들과 수업을 준비하고 학습 진행 상황을 확인합니다."
-        ],
-        "stack": "Python, JavaScript, HTML, CSS, Robotics"
-      }
-    ]
+    "currentBadge": "재직 중",
+    "previous": "이전",
+    "next": "다음",
+    "rolesCount": "{count}개 경력",
+    "visitCompany": "웹사이트",
+    "stepHint": "방향키 또는 항목을 클릭하세요"
   },
   "SkillSection": {
     "title": "기술 &",

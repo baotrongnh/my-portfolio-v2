@@ -1,10 +1,7 @@
-import AOSAnimate from "@/components/animation/aos-animate";
 import { Dock } from "@/components/layout/dock";
 import { ActiveSectionProvider } from "@/components/layout/active-section-context";
 import { BackgroundMusic } from "@/components/layout/background-music";
-import ParticlesBackground from "@/components/animation/particles-background";
 import SplashLayout from "@/components/splash-screen";
-import 'aos/dist/aos.css';
 import { absoluteUrl, siteConfig } from "@/lib/site";
 import type { Metadata, Viewport } from "next";
 import { getLocale, getMessages } from "next-intl/server";
@@ -78,7 +75,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
-  themeColor: "#17151c",
+  themeColor: "#0d0d10",
 };
 
 export default async function RootLayout({
@@ -92,16 +89,14 @@ export default async function RootLayout({
   return (
     <html lang={locale} className="dark" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}
       >
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ThemeProvider defaultTheme="dark">
             <ActiveSectionProvider>
-              <ParticlesBackground />
               <SplashLayout>
                 {children}
               </SplashLayout>
-              <AOSAnimate />
               <Dock />
               <BackgroundMusic />
             </ActiveSectionProvider>

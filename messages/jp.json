@@ -26,39 +26,16 @@
     "title": "これまでの",
     "titleHighlight": "キャリア",
     "description": "フロントエンド、API、データベース、IoTを含むフルスタックWeb開発の経験。",
-    "experienceTitle": "職務経験",
-    "viewDetails": "詳細を見る",
+    "experienceTitle": "キャリアタイムライン",
+    "viewDetails": "拡大表示",
     "responsibilities": "担当業務",
     "technologies": "使用技術",
-    "experience": [
-      {
-        "company": "FPT Software",
-        "role": "フロントエンド開発インターン",
-        "period": "2025年1月 – 2025年4月",
-        "description": "VueJSとNuxtJSでレスポンシブUIを開発し、REST APIを統合。複数デバイスへの対応を改善しました。",
-        "responsibilities": [
-          "VueJSとNuxtJSを使用したレスポンシブなWebインターフェースの開発と保守。",
-          "RESTful APIを統合し、バックエンド開発者と連携して円滑なデータ連携を実現。",
-          "UIの問題を特定して修正。",
-          "複数のデバイスやブラウザーへの互換性を改善。",
-          "最新の開発ツールを活用し、コード品質と開発効率を維持。"
-        ],
-        "stack": "VueJS, NuxtJS, JavaScript, RESTful APIs"
-      },
-      {
-        "company": "MindX",
-        "role": "プログラミング講師",
-        "period": "2026年5月 – 現在",
-        "description": "実践的な授業を通じてプログラミングとロボティクスを教え、コーディングと問題解決を支援しています。",
-        "responsibilities": [
-          "Python、JavaScript、HTML、CSS、ロボティクスを使ったプログラミングの基礎と実践を指導。",
-          "実践的なプロジェクトを通じて、問題解決力と論理的思考力の育成を支援。",
-          "プログラミング演習や実践活動で学生をサポート。",
-          "他の講師と協力して授業を準備し、学習の進捗を確認。"
-        ],
-        "stack": "Python, JavaScript, HTML, CSS, Robotics"
-      }
-    ]
+    "currentBadge": "現在",
+    "previous": "前へ",
+    "next": "次へ",
+    "rolesCount": "{count} 件の職歴",
+    "visitCompany": "公式サイト",
+    "stepHint": "矢印キーまたは項目を選択"
   },
   "SkillSection": {
     "title": "スキル &",

@@ -1,8 +1,17 @@
 "use client"
 
-import React, { createContext, useContext, useState, useCallback } from "react"
+import React, { createContext, useCallback, useContext, useState } from "react"
 
 export type SectionId = "hero" | "about" | "experience" | "skill" | "project" | "contact"
+
+export const SECTION_IDS: SectionId[] = [
+  "hero",
+  "about",
+  "experience",
+  "skill",
+  "project",
+  "contact",
+]
 
 interface ActiveSectionContextType {
   activeSection: SectionId
@@ -17,6 +26,14 @@ export function ActiveSectionProvider({ children }: { children: React.ReactNode 
 
   const scrollToSection = useCallback((section: SectionId) => {
     setActiveSection(section)
+    const target = document.getElementById(section)
+    if (!target) return
+
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    target.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "start",
+    })
   }, [])
 
   return (

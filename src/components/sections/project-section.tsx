@@ -3,8 +3,7 @@
 import Image from "next/image"
 import { useRef, useState } from "react"
 import { ExternalLink, Github } from "lucide-react"
-import { motion, useInView } from "motion/react"
-import type { Variants } from "motion/react"
+import { motion, useInView, useReducedMotion } from "motion/react"
 import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import {
@@ -14,6 +13,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { cn } from "@/lib/utils"
+
+const EASE_UI = [0.16, 1, 0.3, 1] as const
 
 type Project = {
   key: string
@@ -24,7 +26,6 @@ type Project = {
   technologies: string[]
   link?: string
   github?: string
-  gradient: string
   thumbnail: string
 }
 
@@ -42,73 +43,72 @@ const projectThumbnails: Record<string, string> = {
 function ProjectCard({
   project,
   viewProjectLabel,
-  compact = false,
   onSelect,
+  className,
 }: {
   project: Project
   viewProjectLabel: string
-  compact?: boolean
   onSelect: (project: Project) => void
+  className?: string
 }) {
-  const visibleTechnologies = project.technologies.slice(0, 2)
-  const additionalTechnologyCount = project.technologies.length - visibleTechnologies.length
+  const visibleTechnologies = project.technologies.slice(0, 3)
+  const additionalCount = project.technologies.length - visibleTechnologies.length
 
   return (
-    <article className="glass-card group relative flex h-full flex-col overflow-hidden transition-colors hover:border-primary/30">
+    <article
+      className={cn(
+        "studio-surface-interactive group relative flex h-full flex-col overflow-hidden",
+        className,
+      )}
+    >
       <button
         type="button"
-        className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+        className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         aria-label={`${viewProjectLabel}: ${project.title}`}
         onClick={() => onSelect(project)}
       />
-      <div className={`relative aspect-video w-full overflow-hidden bg-linear-to-br ${project.gradient}`}>
+
+      <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-white/[0.08] bg-[#1a1a20]">
         <Image
           src={project.thumbnail}
           alt={`${project.title} project`}
           fill
-          sizes={compact ? "(max-width: 479px) 50vw, (max-width: 1023px) 50vw, 33vw" : "(max-width: 639px) 90vw, 45vw"}
-          className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
+          sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 32vw"
+          className="object-cover object-center transition-transform duration-300 ease-out group-hover:scale-[1.03]"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
       </div>
 
-      <div className={`flex grow flex-col ${compact ? "p-2 sm:p-4" : "p-4 sm:p-5"}`}>
-        <div className="mb-1 min-w-0 sm:mb-2">
-          <h3 className="truncate text-xs font-bold transition-colors group-hover:text-primary sm:text-lg">
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <div className="flex items-baseline justify-between gap-2">
+          <h3 className="truncate text-base font-medium text-foreground transition-colors group-hover:text-accent sm:text-lg">
             {project.title}
           </h3>
-          <p className="mt-0.5 truncate text-[9px] leading-tight text-primary/90 sm:text-xs">
-            {project.role}
-          </p>
-          {!compact && (
-            <p className="mt-1 text-[9px] uppercase tracking-[0.08em] text-muted-foreground sm:text-[10px] sm:tracking-[0.12em]">
-              {project.duration}
-            </p>
-          )}
+          <span className="shrink-0 text-[11px] text-muted-foreground">
+            {project.duration}
+          </span>
         </div>
 
-        <p className="mb-2 truncate text-[9px] leading-snug text-muted-foreground sm:mb-3 sm:text-xs sm:leading-relaxed">
+        <p className="mt-0.5 truncate text-xs text-muted-foreground">{project.role}</p>
+
+        <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-foreground/80 sm:text-sm">
           {project.description}
         </p>
 
-        <div className="mb-1 flex min-w-0 flex-nowrap items-center gap-1 overflow-hidden sm:mb-2 sm:gap-1.5">
+        <div className="mt-auto flex flex-wrap gap-1.5 pt-3.5">
           {visibleTechnologies.map((technology) => (
             <span
               key={`${project.key}-${technology}`}
-              className={`rounded-md border border-primary/10 bg-primary/10 font-medium text-primary/90 ${compact ? "shrink truncate px-1.5 py-0.5 text-[8px] sm:px-2 sm:py-1 sm:text-[10px]" : "px-2 py-1 text-[10px]"}`}
+              className="rounded-md border border-white/[0.08] bg-white/[0.025] px-2 py-0.5 text-[11px] text-foreground/80"
             >
               {technology}
             </span>
           ))}
-          {additionalTechnologyCount > 0 && (
-            <span className="shrink-0 rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-[8px] font-medium text-muted-foreground sm:px-2 sm:py-1 sm:text-[10px]">
-              +{additionalTechnologyCount}
+          {additionalCount > 0 && (
+            <span className="rounded-md border border-white/[0.08] px-2 py-0.5 text-[11px] text-muted-foreground">
+              +{additionalCount}
             </span>
           )}
         </div>
-        <p className="pointer-events-none relative z-20 mt-auto border-t border-white/5 pt-1.5 text-[9px] font-medium text-primary/80 sm:pt-2 sm:text-[10px]">
-          {viewProjectLabel}
-        </p>
       </div>
     </article>
   )
@@ -116,109 +116,71 @@ function ProjectCard({
 
 export default function ProjectSection() {
   const t = useTranslations("ProjectSection")
-  const ref = useRef(null)
+  const ref = useRef<HTMLDivElement>(null)
   const [dialogView, setDialogView] = useState<ProjectDialogView>(null)
-  const isInView = useInView(ref, { margin: "-20% 0px -20% 0px" })
+  const isInView = useInView(ref, { once: true, amount: 0.2 })
+  const prefersReducedMotion = useReducedMotion()
 
   const rawProjects = t.raw("projects") as Record<
     string,
-    Omit<Project, "key" | "gradient" | "thumbnail"> & { gradient?: string }
+    Omit<Project, "key" | "thumbnail">
   >
   const projects: Project[] = Object.entries(rawProjects).map(([key, value]) => ({
     key,
     ...value,
-    gradient: value.gradient ?? "from-primary/20 to-violet-500/20",
     thumbnail: projectThumbnails[key] ?? "/images/blank-project-thumb.png",
   }))
 
-  const containerVariants = {
-    hidden: { opacity: 0, rotateX: 20, y: 100, scale: 0.9, z: -100 },
-    visible: {
-      opacity: 1,
-      rotateX: 0,
-      y: 0,
-      scale: 1,
-      z: 0,
-      transition: {
-        duration: 0.8,
-        ease: [0.16, 1, 0.3, 1] as const,
-        staggerChildren: 0.2,
-      },
-    },
-  } satisfies Variants
-
-  const itemVariants = {
-    hidden: { y: 50, opacity: 0, scale: 0.9 },
-    visible: {
-      y: 0,
-      opacity: 1,
-      scale: 1,
-      transition: { duration: 0.7, ease: "easeOut" },
-    },
-  } satisfies Variants
-
   return (
-    <section id="project" className="fullscreen-section relative" style={{ perspective: "1000px" }}>
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute right-1/4 top-1/4 h-96 w-96 rounded-full bg-primary/5 blur-[100px] animate-pulse-glow" />
-      </div>
+    <section id="project" className="snap-section">
+      <div ref={ref} className="section-inner">
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+          animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+          transition={{ duration: 0.48, ease: EASE_UI }}
+        >
+          <div className="mb-5 flex flex-col justify-between gap-3 sm:mb-7 sm:flex-row sm:items-end">
+            <div>
+              <h2 className="text-2xl font-semibold tracking-[-0.025em] leading-[1.1] text-foreground sm:text-4xl">
+                {t("title")} {t("titleHighlight")}
+              </h2>
+              <p className="mt-1.5 max-w-[56ch] text-sm text-muted-foreground sm:text-base">
+                {t("description")}
+              </p>
+            </div>
 
-      <div className="can-scroll section-scroll relative z-10">
-        <div ref={ref} className="container mx-auto flex min-h-full w-full max-w-6xl flex-col justify-center px-4">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8, rotateX: -20, y: -20 }}
-            animate={isInView ? { opacity: 1, scale: 1, rotateX: 0, y: 0 } : { opacity: 0, scale: 0.8, rotateX: -20, y: -20 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            className="mb-6 text-center md:mb-8"
-          >
-            <h2 className="mb-2 text-2xl font-bold md:text-4xl">
-              {t("title")}{" "}
-              <span className="inline-block bg-linear-to-r from-primary to-purple-500 bg-clip-text px-1 py-2 text-transparent">
-                {t("titleHighlight")}
-              </span>
-            </h2>
-            <p className="mx-auto hidden max-w-2xl text-sm text-muted-foreground md:text-base sm:block">
-              {t("description")}
-            </p>
-          </motion.div>
-
-          <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            animate={isInView ? "visible" : "hidden"}
-            className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-3 lg:gap-5"
-          >
-            {projects.slice(0, 4).map((project, index) => (
-              <motion.div
-                key={project.key}
-                variants={itemVariants}
-                className={index === 3 ? "sm:hidden" : undefined}
-              >
-                <ProjectCard
-                  project={project}
-                  viewProjectLabel={t("viewProject")}
-                  compact
-                  onSelect={(selectedProject) => setDialogView({ type: "project", project: selectedProject })}
-                />
-              </motion.div>
-            ))}
-          </motion.div>
-          {projects.length > 3 && (
-            <div className="mt-5 flex justify-center">
+            {projects.length > 3 && (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                className="gap-2 rounded-full px-5"
+                className="h-9 w-fit gap-2 rounded-lg border-white/15 bg-transparent px-4 text-xs font-medium hover:bg-white/[0.06]"
                 aria-haspopup="dialog"
                 onClick={() => setDialogView({ type: "overview" })}
               >
-                {t("viewMore")}
-                <ExternalLink className="h-4 w-4" />
+                <span>{t("viewMore")}</span>
+                <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
               </Button>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+
+          <div className="panel-scroll -mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 lg:gap-5">
+            {projects.slice(0, 3).map((project, index) => (
+              <ProjectCard
+                key={project.key}
+                project={project}
+                viewProjectLabel={t("viewProject")}
+                className={cn(
+                  "min-w-[82%] shrink-0 snap-start sm:min-w-0 sm:shrink",
+                  index === 2 && "sm:hidden lg:flex",
+                )}
+                onSelect={(selectedProject) =>
+                  setDialogView({ type: "project", project: selectedProject })
+                }
+              />
+            ))}
+          </div>
+        </motion.div>
       </div>
 
       <Dialog
@@ -227,7 +189,7 @@ export default function ProjectSection() {
           if (!open) setDialogView(null)
         }}
       >
-        <DialogContent className="modal-scrollbar max-h-[88vh] overflow-y-auto border-white/10 bg-[#111018] text-foreground sm:max-w-5xl">
+        <DialogContent className="panel-scroll max-h-[86vh] overflow-y-auto border-white/10 bg-card text-foreground sm:max-w-4xl">
           {dialogView?.type === "overview" ? (
             <>
               <DialogHeader className="pr-6 text-left">
@@ -236,13 +198,15 @@ export default function ProjectSection() {
                 </DialogTitle>
                 <DialogDescription>{t("allProjectsDescription")}</DialogDescription>
               </DialogHeader>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {projects.map((project) => (
                   <ProjectCard
                     key={project.key}
                     project={project}
                     viewProjectLabel={t("viewProject")}
-                    onSelect={(selectedProject) => setDialogView({ type: "project", project: selectedProject })}
+                    onSelect={(selectedProject) =>
+                      setDialogView({ type: "project", project: selectedProject })
+                    }
                   />
                 ))}
               </div>
@@ -257,7 +221,7 @@ export default function ProjectSection() {
                   {dialogView.project.role} · {dialogView.project.duration}
                 </DialogDescription>
               </DialogHeader>
-              <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-white/10">
+              <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-white/10 bg-[#1a1a20]">
                 <Image
                   src={dialogView.project.thumbnail}
                   alt={`${dialogView.project.title} project`}
@@ -266,18 +230,18 @@ export default function ProjectSection() {
                   className="object-cover object-center"
                 />
               </div>
-              <p className="text-sm leading-7 text-foreground/80">
+              <p className="text-sm leading-relaxed text-foreground/85">
                 {dialogView.project.description}
               </p>
               <div className="flex flex-col gap-2">
-                <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                <h3 className="text-xs font-medium text-muted-foreground">
                   {t("technologies")}
                 </h3>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-1.5">
                   {dialogView.project.technologies.map((technology) => (
                     <span
                       key={technology}
-                      className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
+                      className="rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs font-medium text-foreground/85"
                     >
                       {technology}
                     </span>
@@ -286,16 +250,28 @@ export default function ProjectSection() {
               </div>
               <div className="flex flex-wrap gap-2">
                 {dialogView.project.link && (
-                  <Button className="gap-2" asChild>
-                    <a href={dialogView.project.link} target="_blank" rel="noopener noreferrer">
+                  <Button className="gap-2 rounded-lg" asChild>
+                    <a
+                      href={dialogView.project.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
                       <ExternalLink className="h-4 w-4" />
                       {t("liveDemo")}
                     </a>
                   </Button>
                 )}
                 {dialogView.project.github && (
-                  <Button variant="outline" className="gap-2" asChild>
-                    <a href={dialogView.project.github} target="_blank" rel="noopener noreferrer">
+                  <Button
+                    variant="outline"
+                    className="gap-2 rounded-lg border-white/15 bg-transparent hover:bg-white/[0.06]"
+                    asChild
+                  >
+                    <a
+                      href={dialogView.project.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
                       <Github className="h-4 w-4" />
                       {t("githubRepository")}
                     </a>
@@ -305,7 +281,7 @@ export default function ProjectSection() {
               <Button
                 type="button"
                 variant="ghost"
-                className="w-fit"
+                className="w-fit text-muted-foreground hover:text-foreground"
                 onClick={() => setDialogView({ type: "overview" })}
               >
                 {t("backToProjects")}

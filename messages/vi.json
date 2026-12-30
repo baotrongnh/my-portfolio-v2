@@ -26,39 +26,16 @@
     "title": "Hành trình nghề nghiệp",
     "titleHighlight": "đến nay",
     "description": "Kinh nghiệm phát triển web full-stack với giao diện, API, cơ sở dữ liệu và IoT.",
-    "experienceTitle": "Kinh nghiệm làm việc",
-    "viewDetails": "Xem chi tiết",
-    "responsibilities": "Trách nhiệm",
-    "technologies": "Công nghệ",
-    "experience": [
-      {
-        "company": "FPT Software",
-        "role": "Front-end Developer Intern",
-        "period": "Tháng 1/2025 – Tháng 4/2025",
-        "description": "Xây dựng giao diện responsive với VueJS, NuxtJS, tích hợp REST API và cải thiện tương thích đa thiết bị.",
-        "responsibilities": [
-          "Phát triển và duy trì giao diện web responsive bằng VueJS và NuxtJS.",
-          "Tích hợp RESTful API và phối hợp với đội ngũ backend để đảm bảo dữ liệu được truyền tải liền mạch.",
-          "Phát hiện và xử lý các vấn đề giao diện.",
-          "Cải thiện khả năng tương thích trên nhiều thiết bị và trình duyệt.",
-          "Sử dụng công cụ phát triển hiện đại để duy trì chất lượng mã nguồn và hiệu quả công việc."
-        ],
-        "stack": "VueJS, NuxtJS, JavaScript, RESTful APIs"
-      },
-      {
-        "company": "MindX",
-        "role": "Coding Instructor",
-        "period": "Tháng 5/2026 – Hiện tại",
-        "description": "Giảng dạy lập trình và robotics qua bài tập thực hành, hướng dẫn học sinh coding và tư duy giải quyết vấn đề.",
-        "responsibilities": [
-          "Giảng dạy kiến thức lập trình và kỹ năng thực hành với Python, JavaScript, HTML, CSS và robotics.",
-          "Hướng dẫn học sinh phát triển tư duy logic và kỹ năng giải quyết vấn đề qua các dự án thực hành.",
-          "Hỗ trợ học sinh trong các bài tập lập trình và hoạt động thực hành.",
-          "Phối hợp với các giảng viên khác để chuẩn bị bài học và theo dõi tiến độ học tập."
-        ],
-        "stack": "Python, JavaScript, HTML, CSS, Robotics"
-      }
-    ]
+    "experienceTitle": "Cột mốc nghề nghiệp",
+    "viewDetails": "Xem toàn cảnh",
+    "responsibilities": "Trách nhiệm chính",
+    "technologies": "Công nghệ sử dụng",
+    "currentBadge": "Hiện tại",
+    "previous": "Trước",
+    "next": "Tiếp",
+    "rolesCount": "{count} vị trí",
+    "visitCompany": "Trang web",
+    "stepHint": "Nhấn mũi tên hoặc chọn từng cột mốc"
   },
   "SkillSection": {
     "title": "Kỹ năng &",
