@@ -26,39 +26,16 @@
     "title": "Career journey",
     "titleHighlight": "so far",
     "description": "Full-stack web development experience across frontend interfaces, APIs, databases, and IoT.",
-    "experienceTitle": "Work experience",
-    "viewDetails": "View details",
-    "responsibilities": "Responsibilities",
+    "experienceTitle": "Career timeline",
+    "viewDetails": "Full view",
+    "responsibilities": "Key responsibilities",
     "technologies": "Technologies",
-    "experience": [
-      {
-        "company": "FPT Software",
-        "role": "Front-end Developer Intern",
-        "period": "January 2025 – April 2025",
-        "description": "Built responsive VueJS and NuxtJS interfaces, integrated REST APIs, and improved cross-device compatibility.",
-        "responsibilities": [
-          "Developed and maintained responsive web interfaces using VueJS and NuxtJS.",
-          "Integrated RESTful APIs and collaborated with backend developers to ensure seamless data flow.",
-          "Identified and resolved user interface issues.",
-          "Improved cross-device and cross-browser compatibility.",
-          "Used modern development tools to maintain code quality and development efficiency."
-        ],
-        "stack": "VueJS, NuxtJS, JavaScript, RESTful APIs"
-      },
-      {
-        "company": "MindX",
-        "role": "Coding Instructor",
-        "period": "May 2026 – Present",
-        "description": "Teach programming and robotics through hands-on lessons, guiding students in coding and problem-solving.",
-        "responsibilities": [
-          "Teach programming concepts and practical coding skills using Python, JavaScript, HTML, CSS, and robotics.",
-          "Guide students in developing problem-solving skills and logical thinking through hands-on projects.",
-          "Support students during programming exercises and practical activities.",
-          "Collaborate with other instructors to prepare lessons and monitor student learning progress."
-        ],
-        "stack": "Python, JavaScript, HTML, CSS, Robotics"
-      }
-    ]
+    "currentBadge": "Current",
+    "previous": "Previous",
+    "next": "Next",
+    "rolesCount": "{count, plural, =1 {1 role} other {# roles}}",
+    "visitCompany": "Visit website",
+    "stepHint": "Use arrows or click a chapter"
   },
   "SkillSection": {
     "title": "Skills &",

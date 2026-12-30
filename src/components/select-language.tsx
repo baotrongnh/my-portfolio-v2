@@ -110,9 +110,9 @@ export default function SelectLanguage() {
      }
 
      return (
-          <div className="absolute top-3 right-3">
+          <div className="fixed top-4 right-4 z-40">
                <Select onValueChange={handleChangeLanguage} value={currentLocale}>
-                    <SelectTrigger>
+                    <SelectTrigger className="h-9 rounded-full border-white/10 bg-[#141418]/85 px-3 text-xs backdrop-blur-xl hover:bg-[#1b1b21]">
                          <SelectValue placeholder={icon} />
                     </SelectTrigger>
                     <SelectContent>

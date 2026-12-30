@@ -1,9 +1,11 @@
 "use client"
 
-import { motion, useInView } from "motion/react"
-import { useTranslations } from "next-intl"
-import { BriefcaseBusiness, Eye } from "lucide-react"
-import { useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import Image from "next/image"
+import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react"
+import { useLocale, useTranslations } from "next-intl"
+import { ArrowUpRight, ChevronLeft, ChevronRight, List } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -11,163 +13,477 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
+import { useActiveSection } from "@/components/layout/active-section-context"
+import {
+  getCompanyInitials,
+  getExperiences,
+  type LogoBackground,
+  type ResolvedExperience,
+} from "@/lib/experience"
+import { cn } from "@/lib/utils"
+
+const EASE_UI = [0.16, 1, 0.3, 1] as const
+
+const LOGO_SIZE_CLASSES = {
+  sm: "h-8 w-8 rounded-lg text-[11px]",
+  md: "h-10 w-10 rounded-lg text-xs",
+  lg: "h-12 w-12 sm:h-14 sm:w-14 rounded-xl text-sm sm:text-base",
+} as const
+
+const LOGO_BG_CLASSES: Record<LogoBackground, string> = {
+  light: "bg-white/95 border-white/25 text-neutral-900",
+  dark: "bg-[#1b1b21] border-white/12 text-foreground",
+  glass: "bg-white/[0.06] border-white/12 text-foreground",
+}
+
+function CompanyLogo({
+  company,
+  logo,
+  logoBg,
+  size = "md",
+}: {
+  company: string
+  logo?: string
+  logoBg: LogoBackground
+  size?: keyof typeof LOGO_SIZE_CLASSES
+}) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const showImage = Boolean(logo) && failedSrc !== logo
+  const initials = getCompanyInitials(company)
+
+  return (
+    <div
+      className={cn(
+        "relative flex shrink-0 items-center justify-center overflow-hidden border",
+        LOGO_SIZE_CLASSES[size],
+        showImage
+          ? LOGO_BG_CLASSES[logoBg]
+          : "border-white/12 bg-[#1c1c22] text-foreground/90",
+      )}
+    >
+      {showImage && logo ? (
+        <Image
+          src={logo}
+          alt={`${company} logo`}
+          fill
+          sizes={size === "lg" ? "56px" : "40px"}
+          unoptimized
+          onError={() => setFailedSrc(logo)}
+          className="object-contain p-1.5"
+        />
+      ) : (
+        <span className="font-medium tracking-wide select-none">{initials}</span>
+      )}
+    </div>
+  )
+}
 
 export default function ExperienceSection() {
   const t = useTranslations("ExperienceSection")
-  const ref = useRef(null)
-  const [selectedExperience, setSelectedExperience] = useState<{
-    company: string
-    role: string
-    period: string
-    description: string
-    responsibilities: string[]
-    stack: string
-  } | null>(null)
-  const isInView = useInView(ref, { margin: "-20% 0px -20% 0px" })
+  const locale = useLocale()
+  const prefersReducedMotion = useReducedMotion()
+  const { activeSection } = useActiveSection()
 
-  const experienceItems = t.raw("experience") as Array<{
-    company: string
-    role: string
-    period: string
-    description: string
-    responsibilities: string[]
-    stack: string
-  }>
+  const sectionRef = useRef<HTMLDivElement>(null)
+  const desktopItemRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const mobileItemRefs = useRef<Array<HTMLButtonElement | null>>([])
+
+  const isInView = useInView(sectionRef, { once: true, amount: 0.2 })
+
+  const experiences = useMemo(() => getExperiences(locale), [locale])
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [direction, setDirection] = useState(1)
+  const [overviewOpen, setOverviewOpen] = useState(false)
+
+  const safeIndex = Math.min(activeIndex, Math.max(0, experiences.length - 1))
+  const activeExperience: ResolvedExperience | undefined = experiences[safeIndex]
+
+  const selectStep = (nextIndex: number) => {
+    if (nextIndex < 0 || nextIndex >= experiences.length || nextIndex === safeIndex) return
+    setDirection(nextIndex > safeIndex ? 1 : -1)
+    setActiveIndex(nextIndex)
+  }
+
+  useEffect(() => {
+    desktopItemRefs.current[safeIndex]?.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "nearest",
+    })
+    mobileItemRefs.current[safeIndex]?.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      inline: "center",
+      block: "nearest",
+    })
+  }, [safeIndex, prefersReducedMotion])
+
+  useEffect(() => {
+    if (activeSection !== "experience" || experiences.length <= 1) return
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (overviewOpen) return
+      if (document.querySelector('[data-slot="dialog-content"][data-state="open"]')) return
+      const tagName = (event.target as HTMLElement | null)?.tagName
+      if (tagName === "INPUT" || tagName === "TEXTAREA" || tagName === "SELECT") return
+
+      if (event.key === "ArrowRight") {
+        event.preventDefault()
+        setDirection(1)
+        setActiveIndex((prev) => Math.min(experiences.length - 1, prev + 1))
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault()
+        setDirection(-1)
+        setActiveIndex((prev) => Math.max(0, prev - 1))
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [activeSection, experiences.length, overviewOpen])
+
+  if (!activeExperience) return null
+
+  const metaParts = [
+    activeExperience.period,
+    activeExperience.location,
+    activeExperience.employmentType,
+  ].filter(Boolean)
+
+  const detailVariants = {
+    enter: (dir: number) =>
+      prefersReducedMotion
+        ? { opacity: 0 }
+        : { opacity: 0, y: dir > 0 ? 12 : -12 },
+    center: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: prefersReducedMotion ? 0.12 : 0.24, ease: EASE_UI },
+    },
+    exit: (dir: number) =>
+      prefersReducedMotion
+        ? { opacity: 0 }
+        : {
+            opacity: 0,
+            y: dir > 0 ? -10 : 10,
+            transition: { duration: 0.16, ease: EASE_UI },
+          },
+  }
 
   return (
-    <section id="experience" className="fullscreen-section relative">
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-primary/10 blur-[120px]" />
-        <div className="absolute bottom-0 right-0 h-64 w-64 rounded-full bg-violet-500/10 blur-[100px]" />
-      </div>
+    <section id="experience" className="snap-section">
+      <div ref={sectionRef} className="section-inner">
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+          animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+          transition={{ duration: 0.48, ease: EASE_UI }}
+        >
+          {/* Section Header */}
+          <div className="mb-5 flex flex-col justify-between gap-3 sm:mb-7 sm:flex-row sm:items-end">
+            <div>
+              <h2 className="text-2xl font-semibold tracking-[-0.025em] leading-[1.1] text-foreground sm:text-4xl">
+                {t("title")} {t("titleHighlight")}
+              </h2>
+              <p className="mt-1.5 max-w-[56ch] text-sm text-muted-foreground sm:text-base">
+                {t("description")}
+              </p>
+            </div>
 
-      <div className="can-scroll section-scroll z-10 relative">
-        <div ref={ref} className="container mx-auto px-4 w-full max-w-6xl min-h-full flex flex-col justify-center">
-          <motion.div
-            initial={{ opacity: 0, y: 30, scale: 0.98 }}
-            animate={isInView ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 30, scale: 0.98 }}
-            transition={{ duration: 0.7, ease: "easeOut" }}
-            className="text-center mb-7 md:mb-8"
-          >
-            <p className="text-xs md:text-sm font-medium uppercase tracking-[0.22em] text-primary/80 mb-2">
-              {t("eyebrow")}
-            </p>
-            <h2 className="text-2xl md:text-4xl font-bold tracking-tight">
-              {t("title")} <span className="bg-gradient-to-r from-primary to-purple-500 bg-clip-text text-transparent inline-block py-2 px-1">{t("titleHighlight")}</span>
-            </h2>
-            <p className="mt-2 max-w-2xl mx-auto text-sm md:text-base text-muted-foreground leading-relaxed">
-              {t("description")}
-            </p>
-          </motion.div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-5">
-            <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              animate={isInView ? { opacity: 1, x: 0 } : { opacity: 0, x: -30 }}
-              transition={{ duration: 0.8, delay: 0.1, ease: "easeOut" }}
-              className="md:col-span-2"
-            >
-              <div className="glass-card rounded-3xl p-5 md:p-6 h-full">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <BriefcaseBusiness className="h-4 w-4" />
-                  </div>
-                  <h3 className="text-lg md:text-xl font-semibold">{t("experienceTitle")}</h3>
+            {experiences.length > 1 && (
+              <div className="flex items-center gap-2 self-start sm:self-auto">
+                <div className="flex items-center gap-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-sm"
+                    onClick={() => selectStep(safeIndex - 1)}
+                    disabled={safeIndex === 0}
+                    aria-label={t("previous")}
+                    className="h-8 w-8 rounded-lg border-white/12 bg-transparent hover:bg-white/[0.06]"
+                  >
+                    <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-sm"
+                    onClick={() => selectStep(safeIndex + 1)}
+                    disabled={safeIndex === experiences.length - 1}
+                    aria-label={t("next")}
+                    className="h-8 w-8 rounded-lg border-white/12 bg-transparent hover:bg-white/[0.06]"
+                  >
+                    <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+                  </Button>
                 </div>
 
-                <div className="relative space-y-4 md:space-y-5">
-                  <div className="absolute left-[5px] top-2 bottom-2 w-px bg-white/10 md:left-1/2" />
-                  {experienceItems.map((item, index) => (
-                    <div
-                      key={`${item.company}-${index}`}
-                      className="relative grid grid-cols-[12px_minmax(0,1fr)] items-start gap-3 md:grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)] md:gap-4"
-                    >
-                      <span className="relative z-10 mt-1.5 h-3 w-3 rounded-full bg-primary shadow-[0_0_0_4px_rgba(168,85,247,0.15)] md:col-start-2 md:justify-self-center" />
-                      <div className={`min-w-0 ${index % 2 === 0 ? "md:col-start-1 md:row-start-1 md:text-right" : "md:col-start-3 md:row-start-1 md:text-left"}`}>
-                        <div className={`mb-1 flex flex-col gap-1 ${index % 2 === 0 ? "md:items-end" : "md:items-start"}`}>
-                          <p className="text-base font-semibold">{item.role}</p>
-                          <p className="text-sm text-primary/90">{item.company}</p>
-                          <span className="text-xs text-muted-foreground">{item.period}</span>
-                        </div>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className={`mt-2 h-8 gap-1.5 rounded-full px-3 text-xs text-primary hover:bg-primary/10 hover:text-primary ${index % 2 === 0 ? "md:ml-auto" : ""}`}
-                          onClick={() => setSelectedExperience(item)}
-                        >
-                          <Eye className="h-3.5 w-3.5" />
-                          {t("viewDetails")}
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setOverviewOpen(true)}
+                  className="h-8 gap-1.5 rounded-lg px-2.5 text-xs text-muted-foreground hover:bg-white/[0.06] hover:text-foreground"
+                >
+                  <List className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  {t("viewDetails")}
+                </Button>
               </div>
-            </motion.div>
-
+            )}
           </div>
-        </div>
-      </div>
-      <Dialog
-        open={selectedExperience !== null}
-        onOpenChange={(open) => {
-          if (!open) setSelectedExperience(null)
-        }}
-      >
-        <DialogContent className="modal-scrollbar max-h-[85vh] overflow-y-auto border-white/10 bg-[#111018] text-foreground sm:max-w-lg">
-          {selectedExperience && (
-            <>
-              <DialogHeader className="pr-6 text-left">
-                <p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">
-                  {selectedExperience.company}
-                </p>
-                <DialogTitle className="text-xl font-semibold">
-                  {selectedExperience.role}
-                </DialogTitle>
-                <DialogDescription className="text-muted-foreground">
-                  {selectedExperience.period}
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-5">
-                <p className="text-sm leading-7 text-foreground/80">
-                  {selectedExperience.description}
-                </p>
-                <div>
-                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                    {t("responsibilities")}
-                  </h3>
-                  <ul className="space-y-2.5">
-                    {selectedExperience.responsibilities.map((responsibility) => (
-                      <li
-                        key={responsibility}
-                        className="flex gap-2.5 text-sm leading-6 text-foreground/75"
+
+          {/* Interactive Split Layout */}
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-8">
+            {/* Mobile Company Strip */}
+            <div className="panel-scroll -mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1 lg:hidden">
+              {experiences.map((item, index) => {
+                const isActive = index === safeIndex
+                return (
+                  <button
+                    key={item.id}
+                    ref={(el) => {
+                      mobileItemRefs.current[index] = el
+                    }}
+                    type="button"
+                    onClick={() => selectStep(index)}
+                    aria-current={isActive ? "step" : undefined}
+                    className={cn(
+                      "flex min-w-[185px] max-w-[220px] shrink-0 snap-start items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors",
+                      isActive
+                        ? "border-white/20 bg-card text-foreground"
+                        : "border-white/[0.07] bg-transparent text-muted-foreground hover:bg-white/[0.03]",
+                    )}
+                  >
+                    <CompanyLogo
+                      company={item.company}
+                      logo={item.logo}
+                      logoBg={item.logoBg}
+                      size="sm"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-medium text-foreground">
+                        {item.company}
+                      </p>
+                      <p className="truncate text-[11px] text-muted-foreground">
+                        {item.role}
+                      </p>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Desktop Open Index List */}
+            <div className="hidden lg:col-span-5 lg:block">
+              <div className="panel-scroll max-h-[380px] overflow-y-auto pr-1">
+                <div className="divide-y divide-white/[0.06] border-y border-white/[0.06]">
+                  {experiences.map((item, index) => {
+                    const isActive = index === safeIndex
+                    return (
+                      <button
+                        key={item.id}
+                        ref={(el) => {
+                          desktopItemRefs.current[index] = el
+                        }}
+                        type="button"
+                        onClick={() => selectStep(index)}
+                        aria-current={isActive ? "step" : undefined}
+                        className="group relative flex w-full items-center gap-3.5 px-3 py-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-                        {responsibility}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div>
-                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                    {t("technologies")}
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedExperience.stack.split(", ").map((technology) => (
-                      <span
-                        key={technology}
-                        className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
-                      >
-                        {technology}
-                      </span>
-                    ))}
-                  </div>
+                        {isActive && (
+                          <motion.span
+                            layoutId="experience-active-row"
+                            transition={{ type: "spring", bounce: 0, duration: 0.28 }}
+                            className="absolute inset-0 -z-10 bg-card"
+                          />
+                        )}
+                        {isActive && (
+                          <motion.span
+                            layoutId="experience-active-bar"
+                            transition={{ type: "spring", bounce: 0, duration: 0.28 }}
+                            className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-accent"
+                          />
+                        )}
+
+                        <CompanyLogo
+                          company={item.company}
+                          logo={item.logo}
+                          logoBg={item.logoBg}
+                          size="md"
+                        />
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={cn(
+                                "truncate text-sm font-medium transition-colors",
+                                isActive
+                                  ? "text-foreground"
+                                  : "text-foreground/75 group-hover:text-foreground",
+                              )}
+                            >
+                              {item.company}
+                            </span>
+                            {item.current && (
+                              <span className="shrink-0 text-[11px] font-medium text-accent">
+                                {t("currentBadge")}
+                              </span>
+                            )}
+                          </div>
+
+                          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                            {item.role}
+                          </p>
+                          <p className="mt-0.5 truncate text-[11px] text-muted-foreground/75">
+                            {item.period}
+                          </p>
+                        </div>
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
-            </>
-          )}
+            </div>
+
+            {/* Right Detail Panel */}
+            <div className="studio-surface p-5 sm:p-6 lg:col-span-7 lg:p-7">
+              <AnimatePresence mode="popLayout" initial={false} custom={direction}>
+                <motion.article
+                  key={activeExperience.id}
+                  custom={direction}
+                  variants={detailVariants}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  className="flex w-full flex-col"
+                >
+                  <div className="flex items-start gap-3.5 sm:gap-4">
+                    <CompanyLogo
+                      company={activeExperience.company}
+                      logo={activeExperience.logo}
+                      logoBg={activeExperience.logoBg}
+                      size="lg"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                        {activeExperience.companyUrl ? (
+                          <a
+                            href={activeExperience.companyUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-sm font-medium text-accent transition-colors hover:underline"
+                          >
+                            <span>{activeExperience.company}</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                          </a>
+                        ) : (
+                          <span className="text-sm font-medium text-accent">
+                            {activeExperience.company}
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="mt-0.5 text-lg font-semibold tracking-[-0.02em] text-foreground sm:text-2xl">
+                        {activeExperience.role}
+                      </h3>
+
+                      {metaParts.length > 0 && (
+                        <p className="mt-1 text-xs text-muted-foreground sm:text-[13px]">
+                          {metaParts.join(" · ")}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <p className="mt-4 text-sm leading-[1.6] text-foreground/85 sm:text-[15px]">
+                    {activeExperience.description}
+                  </p>
+
+                  {activeExperience.responsibilities.length > 0 && (
+                    <div className="mt-4 border-t border-white/[0.08] pt-4">
+                      <h4 className="mb-2 text-xs font-medium text-muted-foreground">
+                        {t("responsibilities")}
+                      </h4>
+                      <ul className="panel-scroll max-h-[110px] space-y-2 overflow-y-auto pr-1.5 sm:max-h-[165px]">
+                        {activeExperience.responsibilities.map((item, idx) => (
+                          <li
+                            key={`${activeExperience.id}-resp-${idx}`}
+                            className="flex gap-2.5 text-xs leading-6 text-foreground/80 sm:text-sm"
+                          >
+                            <span className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-foreground/45" />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {activeExperience.technologies.length > 0 && (
+                    <div className="mt-4 flex flex-wrap gap-1.5 border-t border-white/[0.08] pt-4">
+                      {activeExperience.technologies.map((tech) => (
+                        <span
+                          key={`${activeExperience.id}-tech-${tech}`}
+                          className="rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs font-medium text-foreground/85"
+                        >
+                          {tech}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </motion.article>
+              </AnimatePresence>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+
+      {/* Overview Modal */}
+      <Dialog open={overviewOpen} onOpenChange={setOverviewOpen}>
+        <DialogContent className="panel-scroll max-h-[85vh] overflow-y-auto border-white/10 bg-card text-foreground sm:max-w-3xl">
+          <DialogHeader className="pr-6 text-left">
+            <DialogTitle className="text-xl font-semibold">
+              {t("title")} {t("titleHighlight")}
+            </DialogTitle>
+            <DialogDescription>{t("description")}</DialogDescription>
+          </DialogHeader>
+
+          <div className="divide-y divide-white/[0.08]">
+            {experiences.map((item, index) => {
+              const isActive = index === safeIndex
+              return (
+                <button
+                  key={`overview-${item.id}`}
+                  type="button"
+                  onClick={() => {
+                    selectStep(index)
+                    setOverviewOpen(false)
+                  }}
+                  className={cn(
+                    "flex w-full items-start gap-3.5 py-4 text-left transition-colors hover:bg-white/[0.02] px-2 rounded-lg",
+                    isActive && "bg-white/[0.03]",
+                  )}
+                >
+                  <CompanyLogo
+                    company={item.company}
+                    logo={item.logo}
+                    logoBg={item.logoBg}
+                    size="md"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-accent">{item.company}</span>
+                      <span className="text-xs text-muted-foreground">{item.period}</span>
+                    </div>
+                    <h4 className="mt-0.5 text-base font-medium text-foreground">{item.role}</h4>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                      {item.description}
+                    </p>
+                    {item.technologies.length > 0 && (
+                      <p className="mt-2 text-xs text-foreground/70">
+                        {item.technologies.join(" · ")}
+                      </p>
+                    )}
+                  </div>
+                </button>
+              )
+            })}
+          </div>
         </DialogContent>
       </Dialog>
     </section>

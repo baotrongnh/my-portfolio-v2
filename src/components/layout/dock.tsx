@@ -2,8 +2,8 @@
 
 import { cn } from "@/lib/utils"
 import {
-  CodeXml,
   BriefcaseBusiness,
+  CodeXml,
   FolderGit2,
   Home,
   Mail,
@@ -15,6 +15,7 @@ import {
   MotionValue,
   motion,
   useMotionValue,
+  useReducedMotion,
   useSpring,
   useTransform,
 } from "motion/react"
@@ -23,18 +24,18 @@ import { useRef, useState } from "react"
 import { useActiveSection, type SectionId } from "./active-section-context"
 
 const DOCK_ITEMS: { titleKey: string; icon: React.ReactNode; target: SectionId }[] = [
-  { titleKey: "home", icon: <Home />, target: "hero" },
-  { titleKey: "about", icon: <User />, target: "about" },
-  { titleKey: "experience", icon: <BriefcaseBusiness />, target: "experience" },
-  { titleKey: "skills", icon: <Wrench />, target: "skill" },
-  { titleKey: "projects", icon: <FolderGit2 />, target: "project" },
-  { titleKey: "contact", icon: <Mail />, target: "contact" },
+  { titleKey: "home", icon: <Home className="h-full w-full" strokeWidth={1.75} />, target: "hero" },
+  { titleKey: "about", icon: <User className="h-full w-full" strokeWidth={1.75} />, target: "about" },
+  { titleKey: "experience", icon: <BriefcaseBusiness className="h-full w-full" strokeWidth={1.75} />, target: "experience" },
+  { titleKey: "skills", icon: <Wrench className="h-full w-full" strokeWidth={1.75} />, target: "skill" },
+  { titleKey: "projects", icon: <FolderGit2 className="h-full w-full" strokeWidth={1.75} />, target: "project" },
+  { titleKey: "contact", icon: <Mail className="h-full w-full" strokeWidth={1.75} />, target: "contact" },
 ]
 
 export function Dock() {
   return (
-    <div className="w-full flex justify-center">
-      <div className="fixed bottom-3 z-[90]">
+    <div className="pointer-events-none fixed inset-x-0 bottom-3 z-[90] flex justify-center">
+      <div className="pointer-events-auto">
         <FloatingDockDesktop />
         <FloatingDockMobile />
       </div>
@@ -45,47 +46,29 @@ export function Dock() {
 function FloatingDockDesktop() {
   const t = useTranslations("Dock")
   const mouseX = useMotionValue(Infinity)
-  const [isHovered, setIsHovered] = useState(false)
   const { activeSection } = useActiveSection()
 
   return (
-    <>
-      <AnimatePresence>
-        {isHovered && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="hidden md:block fixed inset-0 backdrop-blur-xs z-40 pointer-events-none"
-          />
-        )}
-      </AnimatePresence>
-      <motion.div
-        onMouseMove={(e) => mouseX.set(e.pageX)}
-        onMouseLeave={() => {
-          mouseX.set(Infinity)
-          setIsHovered(false)
-        }}
-        onMouseEnter={() => setIsHovered(true)}
-        className={cn(
-          "mx-auto hidden h-18 items-end gap-5 rounded-2xl px-6 pb-4 md:flex",
-          "bg-gray-50 dark:bg-neutral-900/60 backdrop-blur-2xl relative z-50"
-        )}
-      >
-        <AnimatePresence mode="wait">
-          {DOCK_ITEMS.map((item) => (
-            <IconContainer
-              mouseX={mouseX}
-              key={item.target}
-              title={t(item.titleKey)}
-              icon={item.icon}
-              target={item.target}
-              isActive={item.target === activeSection}
-            />
-          ))}
-        </AnimatePresence>
-      </motion.div>
-    </>
+    <nav
+      aria-label="Primary"
+      onMouseMove={(e) => mouseX.set(e.pageX)}
+      onMouseLeave={() => mouseX.set(Infinity)}
+      className={cn(
+        "mx-auto hidden h-15 items-end gap-3.5 rounded-2xl border border-white/10 px-4 pb-2.5 md:flex",
+        "bg-[#141418]/85 backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.45)]",
+      )}
+    >
+      {DOCK_ITEMS.map((item) => (
+        <IconContainer
+          mouseX={mouseX}
+          key={item.target}
+          title={t(item.titleKey)}
+          icon={item.icon}
+          target={item.target}
+          isActive={item.target === activeSection}
+        />
+      ))}
+    </nav>
   )
 }
 
@@ -103,53 +86,52 @@ function FloatingDockMobile() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
+              transition={{ duration: 0.16 }}
               onClick={() => setOpen(false)}
-              className="fixed inset-0 backdrop-blur-xs z-40"
+              className="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs"
             />
             <motion.div
-              layoutId="nav"
-              className="absolute inset-x-[-3] bottom-full mb-2 flex flex-col gap-2 z-50"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className="absolute bottom-full left-1/2 z-50 mb-3 flex -translate-x-1/2 flex-col gap-2"
             >
-              {DOCK_ITEMS.map((item, idx) => (
-                <motion.div
-                  key={item.target}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{
-                    opacity: 0,
-                    y: 10,
-                    transition: { delay: idx * 0.05 },
-                  }}
-                  transition={{ delay: (DOCK_ITEMS.length - 1 - idx) * 0.05 }}
-                >
+              {DOCK_ITEMS.map((item) => {
+                const isActive = item.target === activeSection
+                return (
                   <button
+                    key={item.target}
+                    type="button"
                     onClick={() => {
                       scrollToSection(item.target)
                       setOpen(false)
                     }}
                     className={cn(
-                      "flex h-12 w-12 items-center justify-center rounded-full",
-                      item.target === activeSection
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-gray-50 dark:bg-neutral-900"
+                      "flex h-11 items-center gap-2.5 rounded-full border px-4 text-xs font-medium whitespace-nowrap transition-colors",
+                      isActive
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-white/12 bg-[#16161b]/95 text-foreground",
                     )}
                     aria-label={t("goTo", { section: t(item.titleKey) })}
                   >
-                    <div>{item.icon}</div>
+                    <span className="h-4 w-4">{item.icon}</span>
+                    <span>{t(item.titleKey)}</span>
                   </button>
-                </motion.div>
-              ))}
+                )
+              })}
             </motion.div>
           </>
         )}
       </AnimatePresence>
       <button
+        type="button"
         onClick={() => setOpen(!open)}
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 dark:bg-neutral-800 z-50 relative"
+        className="relative z-50 flex h-11 w-11 items-center justify-center rounded-full border border-white/12 bg-[#16161b]/90 text-foreground backdrop-blur-xl transition-transform active:scale-95"
         aria-label={t("toggleNavigation")}
         aria-expanded={open}
       >
-        <CodeXml />
+        <CodeXml className="h-5 w-5" strokeWidth={1.75} />
       </button>
     </div>
   )
@@ -170,61 +152,60 @@ function IconContainer({
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const { scrollToSection } = useActiveSection()
+  const prefersReducedMotion = useReducedMotion()
 
   const distance = useTransform(mouseX, (val) => {
     const bounds = ref.current?.getBoundingClientRect() ?? { x: 0, width: 0 }
     return val - bounds.x - bounds.width / 2
   })
 
-  const widthTransform = useTransform(distance, [-150, 0, 150], [40, 80, 40])
-  const heightTransform = useTransform(distance, [-150, 0, 150], [40, 80, 40])
-  const widthTransformIcon = useTransform(distance, [-150, 0, 150], [20, 40, 20])
-  const heightTransformIcon = useTransform(distance, [-150, 0, 150], [20, 40, 20])
+  const widthTransform = useTransform(distance, [-130, 0, 130], [38, 56, 38])
+  const heightTransform = useTransform(distance, [-130, 0, 130], [38, 56, 38])
+  const iconTransform = useTransform(distance, [-130, 0, 130], [18, 26, 18])
 
-  const width = useSpring(widthTransform, { mass: 0.1, stiffness: 150, damping: 12 })
-  const height = useSpring(heightTransform, { mass: 0.1, stiffness: 150, damping: 12 })
-  const widthIcon = useSpring(widthTransformIcon, { mass: 0.1, stiffness: 150, damping: 12 })
-  const heightIcon = useSpring(heightTransformIcon, { mass: 0.1, stiffness: 150, damping: 12 })
+  const width = useSpring(widthTransform, { mass: 0.12, stiffness: 200, damping: 16 })
+  const height = useSpring(heightTransform, { mass: 0.12, stiffness: 200, damping: 16 })
+  const iconSize = useSpring(iconTransform, { mass: 0.12, stiffness: 200, damping: 16 })
 
   const [hovered, setHovered] = useState(false)
 
   return (
-    <button onClick={() => scrollToSection(target)} aria-label={`Go to ${title}`}>
+    <button
+      type="button"
+      onClick={() => scrollToSection(target)}
+      aria-label={title}
+      aria-current={isActive ? "page" : undefined}
+      className="focus-visible:outline-none"
+    >
       <motion.div
         ref={ref}
-        style={{ width, height }}
+        style={prefersReducedMotion ? { width: 38, height: 38 } : { width, height }}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         className={cn(
-          "relative flex aspect-square items-center justify-center rounded-full transition-colors duration-300",
+          "relative flex aspect-square items-center justify-center rounded-xl transition-colors duration-150",
           isActive
-            ? "bg-primary shadow-lg shadow-primary/25"
-            : "bg-gray-200 dark:bg-neutral-800 hover:bg-gray-300 dark:hover:bg-neutral-700"
+            ? "bg-primary text-primary-foreground"
+            : "bg-white/[0.05] text-foreground/75 hover:bg-white/[0.11] hover:text-foreground",
         )}
       >
         <AnimatePresence>
           {hovered && (
-            <motion.div
-              initial={{ opacity: 0, y: 10, x: "-50%" }}
+            <motion.span
+              initial={{ opacity: 0, y: 6, x: "-50%" }}
               animate={{ opacity: 1, y: 0, x: "-50%" }}
               exit={{ opacity: 0, y: 2, x: "-50%" }}
-              className="absolute -top-8 left-1/2 w-fit rounded-md border border-gray-200 bg-gray-100 px-2 py-0.5 text-xs whitespace-pre text-neutral-700 dark:border-neutral-900 dark:bg-neutral-800 dark:text-white"
+              transition={{ duration: 0.14 }}
+              className="pointer-events-none absolute -top-9 left-1/2 w-fit rounded-md border border-white/10 bg-[#18181d] px-2.5 py-1 text-xs font-medium whitespace-pre text-foreground"
             >
               {title}
-            </motion.div>
+            </motion.span>
           )}
         </AnimatePresence>
 
         <motion.div
-          key={`${target}-${isActive}`}
-          initial={{ opacity: 0, scale: 0.5, rotate: -180 }}
-          animate={{ opacity: 1, scale: 1, rotate: 0 }}
-          transition={{ type: "spring", stiffness: 200, damping: 15 }}
-          style={{ width: widthIcon, height: heightIcon }}
-          className={cn(
-            "flex items-center justify-center transition-colors duration-300",
-            isActive ? "text-primary-foreground" : ""
-          )}
+          style={prefersReducedMotion ? { width: 18, height: 18 } : { width: iconSize, height: iconSize }}
+          className="flex items-center justify-center"
         >
           {icon}
         </motion.div>

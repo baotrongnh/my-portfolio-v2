@@ -26,39 +26,16 @@
     "title": "Parcours",
     "titleHighlight": "professionnel",
     "description": "Expérience en développement web full-stack : interfaces, API, bases de données et IoT.",
-    "experienceTitle": "Expérience professionnelle",
-    "viewDetails": "Voir les détails",
+    "experienceTitle": "Chronologie",
+    "viewDetails": "Vue complète",
     "responsibilities": "Responsabilités",
     "technologies": "Technologies",
-    "experience": [
-      {
-        "company": "FPT Software",
-        "role": "Stagiaire développeur Front-end",
-        "period": "Janvier 2025 – Avril 2025",
-        "description": "Création d'interfaces responsive avec VueJS et NuxtJS, intégration d'API REST et amélioration de la compatibilité multi-appareils.",
-        "responsibilities": [
-          "Développement et maintenance d'interfaces web responsive avec VueJS et NuxtJS.",
-          "Intégration d'API RESTful et collaboration avec les développeurs backend pour assurer un flux de données fluide.",
-          "Identification et résolution des problèmes d'interface.",
-          "Amélioration de la compatibilité entre appareils et navigateurs.",
-          "Utilisation d'outils de développement modernes pour maintenir la qualité du code et l'efficacité."
-        ],
-        "stack": "VueJS, NuxtJS, JavaScript, RESTful APIs"
-      },
-      {
-        "company": "MindX",
-        "role": "Formateur en programmation",
-        "period": "Mai 2026 – Aujourd'hui",
-        "description": "Enseignement de la programmation et de la robotique par des exercices pratiques, avec un accompagnement au code et à la résolution de problèmes.",
-        "responsibilities": [
-          "Enseignement de la programmation et des bases du code avec Python, JavaScript, HTML, CSS et la robotique.",
-          "Accompagnement des élèves dans le développement de leur logique et de leurs compétences en résolution de problèmes par des projets pratiques.",
-          "Soutien aux élèves pendant les exercices de programmation et les activités pratiques.",
-          "Collaboration avec les autres formateurs pour préparer les cours et suivre les progrès des élèves."
-        ],
-        "stack": "Python, JavaScript, HTML, CSS, Robotics"
-      }
-    ]
+    "currentBadge": "Actuel",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "rolesCount": "{count, plural, =1 {1 poste} other {# postes}}",
+    "visitCompany": "Site web",
+    "stepHint": "Flèches ou clic pour naviguer"
   },
   "SkillSection": {
     "title": "Compétences &",

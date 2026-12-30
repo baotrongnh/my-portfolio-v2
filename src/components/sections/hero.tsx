@@ -1,59 +1,72 @@
 "use client"
 
 import { useTranslations } from "next-intl"
-import { Button } from "../ui/button"
-import { LinkPreview } from "../ui/link-preview"
-import { Magnetic } from "../ui/magnetic"
-import { Spotlight } from "../ui/spotlight-new"
-import { ChevronDown } from "lucide-react"
-import { motion } from "motion/react"
+import { ArrowDown } from "lucide-react"
+import { motion, useReducedMotion } from "motion/react"
+import { Button } from "@/components/ui/button"
+import { LinkPreview } from "@/components/ui/link-preview"
 import { useActiveSection } from "@/components/layout/active-section-context"
+
+const EASE_UI = [0.16, 1, 0.3, 1] as const
 
 export default function Hero() {
   const t = useTranslations("HomePage")
   const { scrollToSection } = useActiveSection()
+  const prefersReducedMotion = useReducedMotion()
 
   return (
-    <section id="hero" className="fullscreen-section h-dvh w-dvw overflow-hidden antialiased relative">
-      <Spotlight />
-      <div className="container mx-auto h-full flex flex-col justify-center text-center z-50" data-aos="fade-up">
-        <p className="text-xl">
-          {t("hi")}, {t("i'm")} <b className="text-primary">{t("myName")}</b>
-        </p>
-        <h1 className="py-5 text-3xl md:text-4xl font-semibold">
-          {t("role")}
-        </h1>
-        <p className="px-4 md:px-[20%] lg:px-[25%] antialiased opacity-85 text-muted-foreground text-lg">
-          {t("description")}
-        </p>
-        <div className="flex justify-center gap-5 mt-7">
-          <Magnetic>
-            <Button
-              className="motion-preset-seesaw px-10"
-              size="lg"
-              onClick={() => scrollToSection("about")}
-            >
-              {t("hireMe")}
-            </Button>
-          </Magnetic>
-          <Magnetic>
-            <LinkPreview url="https://github.com/baotrongnh" openInNewTab={true}>
-              <Button className="duration-200 px-10" variant="outline" size="lg">
-                {t("github")}
-              </Button>
-            </LinkPreview>
-          </Magnetic>
-        </div>
-      </div>
+    <section id="hero" className="snap-section">
+      <div className="section-inner flex h-full flex-col justify-between">
+        <div className="my-auto max-w-4xl">
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, ease: EASE_UI }}
+          >
+            <p className="text-base font-medium text-muted-foreground sm:text-lg">
+              {t("hi")}, {t("i'm")}{" "}
+              <span className="text-foreground">{t("myName")}</span>
+            </p>
 
-      <motion.div
-        animate={{ y: [0, 15, 0] }}
-        transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute bottom-28 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 opacity-70 z-50 pointer-events-none"
-      >
-        <span className="text-xs uppercase tracking-widest font-medium text-muted-foreground">{t("scroll")}</span>
-        <ChevronDown className="w-6 h-6 text-primary" />
-      </motion.div>
+            <h1 className="mt-3 text-4xl font-semibold tracking-[-0.035em] leading-[1.03] text-foreground sm:text-6xl lg:text-[4.5rem]">
+              {t("role")}
+            </h1>
+
+            <p className="mt-5 max-w-[54ch] text-base leading-[1.6] text-muted-foreground sm:text-lg">
+              {t("description")}
+            </p>
+
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Button
+                size="lg"
+                onClick={() => scrollToSection("about")}
+                className="h-11 rounded-lg px-6 text-sm font-medium transition-transform active:scale-[0.98]"
+              >
+                {t("hireMe")}
+              </Button>
+
+              <LinkPreview url="https://github.com/baotrongnh" openInNewTab={true}>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="h-11 rounded-lg border-white/15 bg-transparent px-6 text-sm font-medium text-foreground hover:bg-white/[0.06] active:scale-[0.98]"
+                >
+                  {t("github")}
+                </Button>
+              </LinkPreview>
+            </div>
+          </motion.div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => scrollToSection("about")}
+          className="inline-flex w-fit items-center gap-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <span>{t("scroll")}</span>
+          <ArrowDown className="h-3.5 w-3.5" strokeWidth={1.75} />
+        </button>
+      </div>
     </section>
   )
 }
