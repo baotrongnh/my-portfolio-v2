@@ -46,7 +46,7 @@ export function ActiveSectionProvider({ children }: { children: React.ReactNode 
 export function useActiveSection() {
   const context = useContext(ActiveSectionContext)
   if (!context) {
-    throw new Error("useActiveSection must be used within an ActiveSectionProvider")
+    throw new Error("useActiveSection must be used within ActiveSectionProvider")
   }
   return context
 }

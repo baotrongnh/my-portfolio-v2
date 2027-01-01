@@ -1,16 +1,16 @@
 import { Dock } from "@/components/layout/dock";
-import { ActiveSectionProvider } from "@/components/layout/active-section-context";
-import { HeroModeProvider } from "@/components/layout/hero-mode-context";
 import { BackgroundMusic } from "@/components/layout/background-music";
 import { MobileTopChrome } from "@/components/layout/mobile-top-chrome";
-import SplashLayout from "@/components/splash-screen";
+import { SplashScreen } from "@/components/layout/splash-screen";
+import { ActiveSectionProvider } from "@/components/providers/active-section-provider";
+import { HeroModeProvider } from "@/components/providers/hero-mode-provider";
+import { ThemeProvider } from "@/components/providers/theme-provider";
 import { absoluteUrl, siteConfig } from "@/lib/site";
 import type { Metadata, Viewport } from "next";
 import { getLocale, getMessages } from "next-intl/server";
 import { NextIntlClientProvider } from "next-intl";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { ThemeProvider } from "./theme-provider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -97,9 +97,7 @@ export default async function RootLayout({
           <ThemeProvider>
             <ActiveSectionProvider>
               <HeroModeProvider>
-                <SplashLayout>
-                  {children}
-                </SplashLayout>
+                <SplashScreen>{children}</SplashScreen>
                 <MobileTopChrome />
                 <Dock />
                 <BackgroundMusic />

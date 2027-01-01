@@ -8,7 +8,7 @@ import {
   useHeroMode,
   type HeroModeId,
   type HeroModelId,
-} from "@/components/layout/hero-mode-context"
+} from "@/components/providers/hero-mode-provider"
 import {
   FLUTE_PHRASE,
   GUITAR_STRING_NOTES,
@@ -20,8 +20,20 @@ import {
   playViolinString,
 } from "@/lib/studio-audio"
 import { cn } from "@/lib/utils"
+import {
+  createAuditCardTexture,
+  createCodeEditorTexture,
+  createContactShadowTexture,
+  createSheetMusicTexture,
+  createWoodGrainTexture,
+} from "./studio-textures"
+import {
+  createGrandPianoRimShape,
+  createGuitarBodyGeo,
+  createRoundedSlabGeo,
+  createViolinBodyGeo,
+} from "./studio-geometries"
 
-// 10 white keys (C4–E5) + 7 black keys with exact frequencies
 const WHITE_KEYS = [
   { note: "C4", freq: 261.63 },
   { note: "D4", freq: 293.66 },
@@ -51,420 +63,6 @@ interface HeroStudio3DProps {
   locale: string
   isActiveSection?: boolean
   className?: string
-}
-
-// ─── Procedural Studio Textures ──────────────────────────────────────────────
-
-function createContactShadowTexture(THREE: typeof import("three")) {
-  const canvas = document.createElement("canvas")
-  canvas.width = 512
-  canvas.height = 512
-  const ctx = canvas.getContext("2d")!
-  const grad = ctx.createRadialGradient(256, 256, 20, 256, 256, 236)
-  grad.addColorStop(0, "rgba(0, 0, 0, 0.72)")
-  grad.addColorStop(0.55, "rgba(0, 0, 0, 0.32)")
-  grad.addColorStop(1, "rgba(0, 0, 0, 0)")
-  ctx.fillStyle = grad
-  ctx.fillRect(0, 0, 512, 512)
-  const tex = new THREE.CanvasTexture(canvas)
-  tex.colorSpace = THREE.SRGBColorSpace
-  return tex
-}
-
-function createCodeEditorTexture(THREE: typeof import("three"), buildOk = false) {
-  const canvas = document.createElement("canvas")
-  canvas.width = 1024
-  canvas.height = 640
-  const ctx = canvas.getContext("2d")!
-
-  ctx.fillStyle = "#0e1017"
-  ctx.fillRect(0, 0, 1024, 640)
-
-  ctx.fillStyle = "#141722"
-  ctx.fillRect(0, 0, 1024, 44)
-  ctx.fillStyle = "rgba(255,255,255,0.08)"
-  ctx.fillRect(0, 44, 1024, 2)
-
-  const dots = ["#ef6b73", "#e5c07b", "#6cc686"]
-  dots.forEach((c, i) => {
-    ctx.fillStyle = c
-    ctx.beginPath()
-    ctx.arc(26 + i * 20, 22, 5.5, 0, Math.PI * 2)
-    ctx.fill()
-  })
-
-  ctx.fillStyle = "#1c2030"
-  ctx.beginPath()
-  ctx.roundRect(108, 8, 220, 36, [8, 8, 0, 0])
-  ctx.fill()
-  ctx.fillStyle = "#93c5fd"
-  ctx.font = "600 16px monospace"
-  ctx.fillText("portfolio.service.ts", 130, 31)
-
-  ctx.fillStyle = "#11131c"
-  ctx.fillRect(0, 46, 200, 594)
-  ctx.fillStyle = "rgba(255,255,255,0.06)"
-  ctx.fillRect(200, 46, 2, 594)
-
-  const files = [
-    "src/",
-    "  app/",
-    "  components/",
-    "  api/audit.ts",
-    "  api/iot.ts",
-    "  lib/prisma.ts",
-    "  next.config.ts",
-  ]
-  ctx.font = "500 15px monospace"
-  files.forEach((f, idx) => {
-    if (idx === 3) {
-      ctx.fillStyle = "rgba(103, 150, 245, 0.18)"
-      ctx.fillRect(10, 74 + idx * 34 - 20, 180, 28)
-      ctx.fillStyle = "#93c5fd"
-    } else {
-      ctx.fillStyle = "rgba(242, 241, 237, 0.45)"
-    }
-    ctx.fillText(f, 20, 74 + idx * 34)
-  })
-
-  const lines: Array<Array<{ text: string; color: string }>> = [
-    [
-      { text: "import", color: "#c084fc" },
-      { text: " { Injectable } ", color: "#f2f1ed" },
-      { text: "from", color: "#c084fc" },
-      { text: " '@nestjs/common'", color: "#7dd3fc" },
-    ],
-    [
-      { text: "import", color: "#c084fc" },
-      { text: " { verifyControls } ", color: "#f2f1ed" },
-      { text: "from", color: "#c084fc" },
-      { text: " './it-audit'", color: "#7dd3fc" },
-    ],
-    [],
-    [{ text: "@Injectable()", color: "#6796f5" }],
-    [
-      { text: "export class ", color: "#c084fc" },
-      { text: "SystemCore", color: "#fde68a" },
-      { text: " {", color: "#f2f1ed" },
-    ],
-    [
-      { text: "  async ", color: "#c084fc" },
-      { text: "deployStack", color: "#93c5fd" },
-      { text: "(env: 'prod') {", color: "#f2f1ed" },
-    ],
-    [
-      { text: "    const ", color: "#c084fc" },
-      { text: "audit", color: "#f2f1ed" },
-      { text: " = await ", color: "#c084fc" },
-      { text: "verifyControls", color: "#93c5fd" },
-      { text: "(env)", color: "#f2f1ed" },
-    ],
-    [
-      { text: "    const ", color: "#c084fc" },
-      { text: "edge", color: "#f2f1ed" },
-      { text: "  = await ", color: "#c084fc" },
-      { text: "syncIoTNodes", color: "#93c5fd" },
-      { text: "()", color: "#f2f1ed" },
-    ],
-    [
-      { text: "    return ", color: "#c084fc" },
-      { text: "{ status: ", color: "#f2f1ed" },
-      { text: "'READY'", color: "#6ee7b7" },
-      { text: ", audit, edge }", color: "#f2f1ed" },
-    ],
-    [{ text: "  }", color: "#f2f1ed" }],
-    [{ text: "}", color: "#f2f1ed" }],
-  ]
-
-  ctx.font = "500 19px monospace"
-  lines.forEach((tokens, row) => {
-    const y = 96 + row * 34
-    ctx.fillStyle = "rgba(242,241,237,0.22)"
-    ctx.fillText(String(row + 1).padStart(2, " "), 222, y)
-
-    let x = 266
-    tokens.forEach((tk) => {
-      ctx.fillStyle = tk.color
-      ctx.fillText(tk.text, x, y)
-      x += ctx.measureText(tk.text).width
-    })
-  })
-
-  ctx.fillStyle = "#0b0d13"
-  ctx.fillRect(202, 476, 822, 164)
-  ctx.fillStyle = "rgba(255,255,255,0.08)"
-  ctx.fillRect(202, 476, 822, 2)
-
-  ctx.font = "500 16px monospace"
-  ctx.fillStyle = "#9b9aa3"
-  ctx.fillText("TERMINAL", 226, 508)
-  ctx.fillStyle = "#6796f5"
-  ctx.fillText("❯ next build && jest --coverage", 226, 544)
-  ctx.fillStyle = buildOk ? "#6ee7b7" : "#93c5fd"
-  ctx.fillText(
-    buildOk
-      ? "✓ Compiled in 1.4s · 42/42 tests passed · Audit green"
-      : "✓ Ready on localhost:3000 · API & IoT bridge active",
-    226,
-    580,
-  )
-
-  const tex = new THREE.CanvasTexture(canvas)
-  tex.colorSpace = THREE.SRGBColorSpace
-  tex.anisotropy = 4
-  return tex
-}
-
-function createSheetMusicTexture(THREE: typeof import("three")) {
-  const canvas = document.createElement("canvas")
-  canvas.width = 512
-  canvas.height = 320
-  const ctx = canvas.getContext("2d")!
-
-  ctx.fillStyle = "#f4efe4"
-  ctx.fillRect(0, 0, 512, 320)
-
-  // Center book fold shadow
-  const fold = ctx.createLinearGradient(240, 0, 272, 0)
-  fold.addColorStop(0, "rgba(0,0,0,0)")
-  fold.addColorStop(0.5, "rgba(20,16,12,0.22)")
-  fold.addColorStop(1, "rgba(0,0,0,0)")
-  ctx.fillStyle = fold
-  ctx.fillRect(240, 0, 32, 320)
-
-  // Draw two pages of crisp musical staves & notes
-  const drawPage = (offsetX: number) => {
-    for (let s = 0; s < 4; s++) {
-      const sy = 52 + s * 64
-      ctx.strokeStyle = "rgba(30, 28, 34, 0.45)"
-      ctx.lineWidth = 1.4
-      for (let line = 0; line < 5; line++) {
-        ctx.beginPath()
-        ctx.moveTo(offsetX + 20, sy + line * 7)
-        ctx.lineTo(offsetX + 224, sy + line * 7)
-        ctx.stroke()
-      }
-      // Subtle notes
-      ctx.fillStyle = "#1c1a24"
-      for (let n = 0; n < 7; n++) {
-        const nx = offsetX + 38 + n * 26
-        const ny = sy + ((n * 3 + s * 2) % 5) * 7
-        ctx.beginPath()
-        ctx.ellipse(nx, ny, 4.5, 3.2, -0.35, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.fillRect(nx + 3.5, ny - 20, 1.4, 20)
-      }
-    }
-  }
-  drawPage(8)
-  drawPage(264)
-
-  const tex = new THREE.CanvasTexture(canvas)
-  tex.colorSpace = THREE.SRGBColorSpace
-  tex.anisotropy = 4
-  return tex
-}
-
-function createWoodGrainTexture(
-  THREE: typeof import("three"),
-  variant: "violin" | "spruce" | "bamboo" = "violin",
-) {
-  const canvas = document.createElement("canvas")
-  canvas.width = 512
-  canvas.height = 512
-  const ctx = canvas.getContext("2d")!
-
-  const grad = ctx.createLinearGradient(0, 0, 512, 512)
-  if (variant === "spruce") {
-    grad.addColorStop(0, "#d7a568")
-    grad.addColorStop(0.5, "#e4b77d")
-    grad.addColorStop(1, "#bd894d")
-  } else if (variant === "bamboo") {
-    grad.addColorStop(0, "#cfa25f")
-    grad.addColorStop(0.5, "#e2bc7b")
-    grad.addColorStop(1, "#b68846")
-  } else {
-    grad.addColorStop(0, "#7c3214")
-    grad.addColorStop(0.45, "#a4471b")
-    grad.addColorStop(0.75, "#873615")
-    grad.addColorStop(1, "#5c200b")
-  }
-  ctx.fillStyle = grad
-  ctx.fillRect(0, 0, 512, 512)
-
-  for (let x = 0; x < 512; x += 3) {
-    const alpha = 0.05 + (Math.sin(x * 0.45) * 0.5 + 0.5) * 0.07
-    ctx.fillStyle =
-      variant === "violin"
-        ? `rgba(38, 12, 4, ${alpha})`
-        : `rgba(82, 50, 18, ${alpha * 0.9})`
-    ctx.fillRect(x, 0, 1.5, 512)
-  }
-
-  const tex = new THREE.CanvasTexture(canvas)
-  tex.colorSpace = THREE.SRGBColorSpace
-  tex.wrapS = THREE.RepeatWrapping
-  tex.wrapT = THREE.RepeatWrapping
-  return tex
-}
-
-function createAuditCardTexture(
-  THREE: typeof import("three"),
-  title: string,
-  rows: Array<{ label: string; status: string }>,
-) {
-  const canvas = document.createElement("canvas")
-  canvas.width = 512
-  canvas.height = 320
-  const ctx = canvas.getContext("2d")!
-
-  ctx.fillStyle = "rgba(18, 20, 29, 0.94)"
-  ctx.beginPath()
-  ctx.roundRect(12, 12, 488, 296, 24)
-  ctx.fill()
-
-  ctx.strokeStyle = "rgba(103, 150, 245, 0.55)"
-  ctx.lineWidth = 3
-  ctx.beginPath()
-  ctx.roundRect(12, 12, 488, 296, 24)
-  ctx.stroke()
-
-  ctx.fillStyle = "#93c5fd"
-  ctx.font = "600 24px monospace"
-  ctx.fillText(title, 40, 64)
-
-  ctx.fillStyle = "rgba(255,255,255,0.12)"
-  ctx.fillRect(40, 84, 432, 2)
-
-  rows.forEach((r, idx) => {
-    const y = 136 + idx * 58
-    ctx.fillStyle = "rgba(242, 241, 237, 0.88)"
-    ctx.font = "500 21px sans-serif"
-    ctx.fillText(r.label, 40, y)
-
-    ctx.fillStyle = "rgba(103, 150, 245, 0.18)"
-    ctx.beginPath()
-    ctx.roundRect(354, y - 26, 118, 36, 10)
-    ctx.fill()
-
-    ctx.fillStyle = "#6ee7b7"
-    ctx.font = "600 18px monospace"
-    ctx.fillText(r.status, 372, y - 2)
-  })
-
-  const tex = new THREE.CanvasTexture(canvas)
-  tex.colorSpace = THREE.SRGBColorSpace
-  tex.anisotropy = 4
-  return tex
-}
-
-// ─── Precision Geometries ────────────────────────────────────────────────────
-
-function createRoundedSlabGeo(
-  THREE: typeof import("three"),
-  width: number,
-  depth: number,
-  thickness: number,
-  radius: number,
-  bevel = 0.02,
-) {
-  const shape = new THREE.Shape()
-  const hw = width / 2
-  const hd = depth / 2
-  const r = Math.min(radius, hw, hd)
-  shape.moveTo(-hw + r, -hd)
-  shape.lineTo(hw - r, -hd)
-  shape.quadraticCurveTo(hw, -hd, hw, -hd + r)
-  shape.lineTo(hw, hd - r)
-  shape.quadraticCurveTo(hw, hd, hw - r, hd)
-  shape.lineTo(-hw + r, hd)
-  shape.quadraticCurveTo(-hw, hd, -hw, hd - r)
-  shape.lineTo(-hw, -hd + r)
-  shape.quadraticCurveTo(-hw, -hd, -hw + r, -hd)
-
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: thickness,
-    bevelEnabled: true,
-    bevelThickness: bevel,
-    bevelSize: bevel,
-    bevelSegments: 3,
-    curveSegments: 10,
-  })
-  geo.rotateX(-Math.PI / 2)
-  geo.translate(0, -thickness / 2, 0)
-  geo.computeVertexNormals()
-  return geo
-}
-
-// Classic Grand Piano S-curve rim silhouette (in XZ via rotateX(-PI/2))
-function createGrandPianoRimShape(THREE: typeof import("three")) {
-  const s = new THREE.Shape()
-  // Front-left corner (bass side) -> long straight spine going back
-  s.moveTo(-1.38, -0.36)
-  s.lineTo(-1.38, 1.32)
-  // Rounded curved tail at the back-left
-  s.bezierCurveTo(-1.38, 1.98, -0.35, 2.02, 0.08, 1.46)
-  // Iconic inward S-curve bentside along treble side
-  s.bezierCurveTo(0.45, 0.96, 0.62, 0.52, 1.18, 0.24)
-  s.bezierCurveTo(1.36, 0.14, 1.38, -0.02, 1.38, -0.36)
-  s.lineTo(-1.38, -0.36)
-  return s
-}
-
-function createGuitarBodyGeo(THREE: typeof import("three")) {
-  const s = new THREE.Shape()
-  s.moveTo(0, -1.48)
-  // Right lower bout (broad warm curve)
-  s.bezierCurveTo(0.95, -1.48, 1.18, -0.92, 1.04, -0.34)
-  // Right waist
-  s.bezierCurveTo(0.94, -0.06, 0.64, 0.06, 0.64, 0.28)
-  // Right upper bout
-  s.bezierCurveTo(0.64, 0.58, 0.94, 0.78, 0.84, 1.12)
-  s.bezierCurveTo(0.74, 1.42, 0.36, 1.52, 0, 1.52)
-  // Left upper bout (mirrored)
-  s.bezierCurveTo(-0.36, 1.52, -0.74, 1.42, -0.84, 1.12)
-  s.bezierCurveTo(-0.94, 0.78, -0.64, 0.58, -0.64, 0.28)
-  // Left waist
-  s.bezierCurveTo(-0.64, 0.06, -0.94, -0.06, -1.04, -0.34)
-  // Left lower bout
-  s.bezierCurveTo(-1.18, -0.92, -0.95, -1.48, 0, -1.48)
-
-  const geo = new THREE.ExtrudeGeometry(s, {
-    depth: 0.42,
-    bevelEnabled: true,
-    bevelThickness: 0.036,
-    bevelSize: 0.028,
-    bevelSegments: 4,
-    curveSegments: 24,
-  })
-  geo.translate(0, 0, -0.21)
-  geo.computeVertexNormals()
-  return geo
-}
-
-function createViolinBodyGeo(THREE: typeof import("three")) {
-  const s = new THREE.Shape()
-  s.moveTo(0, -1.35)
-  s.bezierCurveTo(0.72, -1.35, 0.96, -0.96, 0.88, -0.5)
-  s.bezierCurveTo(0.84, -0.32, 0.56, -0.26, 0.5, -0.02)
-  s.bezierCurveTo(0.47, 0.16, 0.64, 0.34, 0.72, 0.44)
-  s.bezierCurveTo(0.78, 0.78, 0.58, 1.18, 0, 1.18)
-  s.bezierCurveTo(-0.58, 1.18, -0.78, 0.78, -0.72, 0.44)
-  s.bezierCurveTo(-0.64, 0.34, -0.47, 0.16, -0.5, -0.02)
-  s.bezierCurveTo(-0.56, -0.26, -0.84, -0.32, -0.88, -0.5)
-  s.bezierCurveTo(-0.96, -0.96, -0.72, -1.35, 0, -1.35)
-
-  const geo = new THREE.ExtrudeGeometry(s, {
-    depth: 0.24,
-    bevelEnabled: true,
-    bevelThickness: 0.045,
-    bevelSize: 0.032,
-    bevelSegments: 4,
-    curveSegments: 24,
-  })
-  geo.translate(0, 0, -0.12)
-  geo.computeVertexNormals()
-  return geo
 }
 
 export function HeroStudio3D({
@@ -550,18 +148,18 @@ export function HeroStudio3D({
       if (modelId === "laptop") {
         engineRef.current.codeBuildPulse = 1
         playSoftPulseTone(523.25, 0.065)
-        showBadge("Build ✓ 1.4s")
+        showBadge("Build âœ“ 1.4s")
       } else if (modelId === "audit") {
         engineRef.current.auditScanPulse = 1
         playSoftPulseTone(659.25, 0.065)
-        showBadge("ITGC · PASS")
+        showBadge("ITGC Â· PASS")
       } else if (modelId === "piano") {
         PIANO_ARPEGGIO_WHITE_INDICES.forEach((whiteIdx, step) => {
           const key = WHITE_KEYS[whiteIdx]
           const tid = window.setTimeout(() => {
             playPianoFrequency(key.freq, 0.15, 1.45)
             engineRef.current.pianoKeyPress[key.note] = 1
-            showBadge(`♪ ${key.note}`, 1600)
+            showBadge(`â™ª ${key.note}`, 1600)
           }, step * 170)
           timersRef.current.push(tid)
         })
@@ -571,7 +169,7 @@ export function HeroStudio3D({
           const tid = window.setTimeout(() => {
             playGuitarString(strIdx, 0.11)
             engineRef.current.guitarStringVibe[strIdx] = 1
-            showBadge(`♪ ${GUITAR_STRING_NOTES[strIdx]}`, 1500)
+            showBadge(`â™ª ${GUITAR_STRING_NOTES[strIdx]}`, 1500)
           }, step * 55)
           timersRef.current.push(tid)
         })
@@ -581,7 +179,7 @@ export function HeroStudio3D({
           const tid = window.setTimeout(() => {
             playFluteNote(item.freq, 0.1, 0.56)
             engineRef.current.fluteBreathPulse = 1
-            showBadge(`♪ ${item.note}`, 1500)
+            showBadge(`â™ª ${item.note}`, 1500)
           }, step * 210)
           timersRef.current.push(tid)
         })
@@ -591,14 +189,14 @@ export function HeroStudio3D({
           const tid = window.setTimeout(() => {
             playViolinString(strIdx, 0.12)
             engineRef.current.violinStringVibe[strIdx] = 1
-            showBadge(`♪ ${["G3", "D4", "A4", "E5"][strIdx]}`, 1500)
+            showBadge(`â™ª ${["G3", "D4", "A4", "E5"][strIdx]}`, 1500)
           }, step * 125)
           timersRef.current.push(tid)
         })
       } else if (modelId === "camera") {
         engineRef.current.cameraShutterPulse = 1
         playCameraShutter(0.16)
-        showBadge("1/250s · f/1.8 · ISO 200", 2000)
+        showBadge("1/250s Â· f/1.8 Â· ISO 200", 2000)
       }
     },
     [clearTimers, showBadge],
@@ -724,17 +322,17 @@ export function HeroStudio3D({
         const spruceWoodTex = trackTex(createWoodGrainTexture(THREE, "spruce"))
         const bambooWoodTex = trackTex(createWoodGrainTexture(THREE, "bamboo"))
         const auditCardTex1 = trackTex(
-          createAuditCardTexture(THREE, "ITGC · ACCESS", [
-            { label: "Role-Based Access", status: "PASS ✓" },
-            { label: "MFA Enforcement", status: "PASS ✓" },
-            { label: "Privilege Review", status: "PASS ✓" },
+          createAuditCardTexture(THREE, "ITGC Â· ACCESS", [
+            { label: "Role-Based Access", status: "PASS âœ“" },
+            { label: "MFA Enforcement", status: "PASS âœ“" },
+            { label: "Privilege Review", status: "PASS âœ“" },
           ]),
         )
         const auditCardTex2 = trackTex(
-          createAuditCardTexture(THREE, "ERP · INTEGRITY", [
-            { label: "Change Management", status: "PASS ✓" },
-            { label: "Audit Trail Logs", status: "PASS ✓" },
-            { label: "Data Backup SLA", status: "PASS ✓" },
+          createAuditCardTexture(THREE, "ERP Â· INTEGRITY", [
+            { label: "Change Management", status: "PASS âœ“" },
+            { label: "Audit Trail Logs", status: "PASS âœ“" },
+            { label: "Data Backup SLA", status: "PASS âœ“" },
           ]),
         )
 
@@ -1009,7 +607,7 @@ export function HeroStudio3D({
         }
 
         // =====================================================================
-        // MODEL 3: SCULPTED GRAND PIANO (Music — Upgraded with Curved S-Rim,
+        // MODEL 3: SCULPTED GRAND PIANO (Music â€” Upgraded with Curved S-Rim,
         //          Open Gloss Lid, Gold Harp Strings, Sheet Music & Playable Keys!)
         // =====================================================================
         const pianoGroup = new THREE.Group()
@@ -1259,7 +857,7 @@ export function HeroStudio3D({
         }
 
         // =====================================================================
-        // MODEL 4: ACOUSTIC GUITAR (Music — Warm Spruce Body, 6 Vibrating Strings)
+        // MODEL 4: ACOUSTIC GUITAR (Music â€” Warm Spruce Body, 6 Vibrating Strings)
         // =====================================================================
         const guitarGroup = new THREE.Group()
         const guitarStrings: Array<import("three").Mesh> = []
@@ -1422,7 +1020,7 @@ export function HeroStudio3D({
         }
 
         // =====================================================================
-        // MODEL 5: BAMBOO / TRANSVERSE FLUTE ("Sáo" — Music)
+        // MODEL 5: BAMBOO / TRANSVERSE FLUTE ("SÃ¡o" â€” Music)
         // =====================================================================
         const fluteGroup = new THREE.Group()
         const fluteWaveRings: Array<{
@@ -1728,7 +1326,7 @@ export function HeroStudio3D({
         }
 
         // =====================================================================
-        // MODEL 7: PRECISION RANGEFINDER / MIRRORLESS CAMERA (Photo — Green!)
+        // MODEL 7: PRECISION RANGEFINDER / MIRRORLESS CAMERA (Photo â€” Green!)
         // =====================================================================
         const cameraGroup = new THREE.Group()
         let shutterBtnMesh: import("three").Mesh
@@ -1970,7 +1568,7 @@ export function HeroStudio3D({
           camera: cameraGroup,
         }
 
-        // ─── Orbit & Raycast Interaction State ───────────────────────────────
+        // â”€â”€â”€ Orbit & Raycast Interaction State â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         const raycaster = new THREE.Raycaster()
         const pointerNdc = new THREE.Vector2(99, 99)
 
@@ -2044,7 +1642,7 @@ export function HeroStudio3D({
               if (data.action === "piano-key" && data.note && data.freq) {
                 playPianoFrequency(data.freq, 0.17, 1.45)
                 engineRef.current.pianoKeyPress[data.note] = 1
-                showBadge(`♪ ${data.note}`, 1500)
+                showBadge(`â™ª ${data.note}`, 1500)
               } else if (data.action === "piano-body") {
                 engineRef.current.triggerModelAction?.("piano")
               } else if (data.action === "guitar-string") {
@@ -2052,7 +1650,7 @@ export function HeroStudio3D({
                 playGuitarString(idx, 0.14)
                 engineRef.current.guitarStringVibe[idx] = 1
                 engineRef.current.guitarStrumPulse = 0.65
-                showBadge(`♪ ${GUITAR_STRING_NOTES[idx]}`, 1500)
+                showBadge(`â™ª ${GUITAR_STRING_NOTES[idx]}`, 1500)
               } else if (data.action === "guitar") {
                 engineRef.current.triggerModelAction?.("guitar")
               } else if (data.action === "flute") {
@@ -2062,7 +1660,7 @@ export function HeroStudio3D({
                 playViolinString(idx, 0.14)
                 engineRef.current.violinStringVibe[idx] = 1
                 engineRef.current.violinPluckPulse = 0.75
-                showBadge(`♪ ${["G3", "D4", "A4", "E5"][idx]}`, 1500)
+                showBadge(`â™ª ${["G3", "D4", "A4", "E5"][idx]}`, 1500)
               } else if (data.action === "violin") {
                 engineRef.current.triggerModelAction?.("violin")
               } else if (data.action === "audit") {
@@ -2378,7 +1976,7 @@ export function HeroStudio3D({
             role="img"
             aria-label={
               isVi
-                ? `Mô hình 3D tương tác: ${activeModel}. Kéo để xoay hoặc chạm để tương tác.`
+                ? `MÃ´ hÃ¬nh 3D tÆ°Æ¡ng tÃ¡c: ${activeModel}. KÃ©o Ä‘á»ƒ xoay hoáº·c cháº¡m Ä‘á»ƒ tÆ°Æ¡ng tÃ¡c.`
                 : `Interactive 3D model: ${activeModel}. Drag to orbit or click to interact.`
             }
             className={cn(
@@ -2389,7 +1987,7 @@ export function HeroStudio3D({
           />
         ) : (
           <div className="relative z-10 flex h-full w-full items-center justify-center text-xs text-muted-foreground">
-            {isVi ? "Trình duyệt không hỗ trợ WebGL 3D." : "WebGL 3D unavailable."}
+            {isVi ? "TrÃ¬nh duyá»‡t khÃ´ng há»— trá»£ WebGL 3D." : "WebGL 3D unavailable."}
           </div>
         )}
 
@@ -2409,8 +2007,8 @@ export function HeroStudio3D({
               <button
                 type="button"
                 onClick={nextModel}
-                aria-label={isVi ? "Chuyển sang mô hình tiếp theo" : "Next 3D model"}
-                title={isVi ? "Mô hình tiếp theo" : "Next model"}
+                aria-label={isVi ? "Chuyá»ƒn sang mÃ´ hÃ¬nh tiáº¿p theo" : "Next 3D model"}
+                title={isVi ? "MÃ´ hÃ¬nh tiáº¿p theo" : "Next model"}
                 className="flex h-7 w-7 items-center justify-center rounded-full border border-accent/35 bg-[#141418]/88 text-accent backdrop-blur-md transition-colors hover:border-accent/65 hover:bg-accent/15 sm:h-8 sm:w-8"
               >
                 <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={2} />
@@ -2424,10 +2022,10 @@ export function HeroStudio3D({
                 aria-label={
                   paused
                     ? isVi
-                      ? "Tiếp tục xoay 3D"
+                      ? "Tiáº¿p tá»¥c xoay 3D"
                       : "Resume 3D motion"
                     : isVi
-                      ? "Tạm dừng xoay 3D"
+                      ? "Táº¡m dá»«ng xoay 3D"
                       : "Pause 3D motion"
                 }
                 aria-pressed={paused}
@@ -2446,8 +2044,8 @@ export function HeroStudio3D({
               onClick={() => {
                 engineRef.current.resetRequested = true
               }}
-              aria-label={isVi ? "Đặt lại góc nhìn 3D" : "Reset 3D view"}
-              title={isVi ? "Đặt lại góc nhìn" : "Reset view"}
+              aria-label={isVi ? "Äáº·t láº¡i gÃ³c nhÃ¬n 3D" : "Reset 3D view"}
+              title={isVi ? "Äáº·t láº¡i gÃ³c nhÃ¬n" : "Reset view"}
               className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-[#141418]/88 text-muted-foreground backdrop-blur-md transition-colors hover:border-white/20 hover:text-foreground sm:h-8 sm:w-8"
             >
               <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />

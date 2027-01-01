@@ -1,7 +1,7 @@
 "use client"
 
 import { getLocale, setLocale } from "@/app/actions/locale"
-import { useHeroMode, type HeroModeId } from "@/components/layout/hero-mode-context"
+import { useHeroMode, type HeroModeId } from "@/components/providers/hero-mode-provider"
 import {
   Select,
   SelectContent,
@@ -17,16 +17,16 @@ import { useTranslations } from "next-intl"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 
-const listLanguages = [
+const LANGUAGES = [
   {
     label: "Việt Nam",
     value: "vi",
     icon: (
       <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-        <mask id="SVGuywqVbel">
+        <mask id="flag-vi">
           <circle cx="256" cy="256" r="256" fill="#fff" />
         </mask>
-        <g mask="url(#SVGuywqVbel)">
+        <g mask="url(#flag-vi)">
           <path fill="#d80027" d="M0 0h512v512H0z" />
           <path
             fill="#ffda44"
@@ -41,10 +41,10 @@ const listLanguages = [
     value: "en",
     icon: (
       <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-        <mask id="SVGuywqVbel2">
+        <mask id="flag-en">
           <circle cx="256" cy="256" r="256" fill="#fff" />
         </mask>
-        <g mask="url(#SVGuywqVbel2)">
+        <g mask="url(#flag-en)">
           <path
             fill="#eee"
             d="M256 0h256v64l-32 32l32 32v64l-32 32l32 32v64l-32 32l32 32v64l-256 32L0 448v-64l32-32l-32-32v-64z"
@@ -64,7 +64,7 @@ const listLanguages = [
   },
 ]
 
-const globeIcon = (
+const GLOBE_ICON = (
   <svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 24 24">
     <path
       fill="currentColor"
@@ -79,7 +79,7 @@ const MODE_ICON: Record<HeroModeId, typeof Code2> = {
   photo: Camera,
 }
 
-export default function SelectLanguage() {
+export function TopControls() {
   const t = useTranslations("HomePage")
   const [currentLocale, setCurrentLocale] = useState("en")
   const router = useRouter()
@@ -101,7 +101,6 @@ export default function SelectLanguage() {
 
   return (
     <div className="fixed top-4 right-4 z-40 flex items-center gap-2">
-      {/* Compact Major Mode Switcher (Tech -> Music -> Photo) */}
       <button
         type="button"
         onClick={cycleMode}
@@ -112,9 +111,17 @@ export default function SelectLanguage() {
         <AnimatePresence mode="wait" initial={false}>
           <motion.span
             key={mode}
-            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, rotate: -20, scale: 0.75 }}
+            initial={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, rotate: -20, scale: 0.75 }
+            }
             animate={{ opacity: 1, rotate: 0, scale: 1 }}
-            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, rotate: 20, scale: 0.75 }}
+            exit={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, rotate: 20, scale: 0.75 }
+            }
             transition={{ duration: 0.18 }}
             className="flex items-center gap-1.5"
           >
@@ -124,16 +131,15 @@ export default function SelectLanguage() {
         </AnimatePresence>
       </button>
 
-      {/* Language Switcher */}
       <Select onValueChange={handleChangeLanguage} value={currentLocale}>
         <SelectTrigger className="h-9 rounded-full border-white/10 bg-[#141418]/92 px-3 text-xs backdrop-blur-xl hover:bg-[#1b1b21]">
-          <SelectValue placeholder={globeIcon} />
+          <SelectValue placeholder={GLOBE_ICON} />
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>
             <SelectLabel>{t("languages")}</SelectLabel>
-            {listLanguages.map((language, index) => (
-              <SelectItem value={language.value} key={index}>
+            {LANGUAGES.map((language) => (
+              <SelectItem value={language.value} key={language.value}>
                 {language.icon}
                 {language.label}
               </SelectItem>

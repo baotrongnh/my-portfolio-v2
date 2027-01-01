@@ -5,7 +5,7 @@ import SkillSection from "@/components/sections/skill-section"
 import ProjectSection from "@/components/sections/project-section"
 import ContactSection from "@/components/sections/contact-section"
 import { ScrollContainer } from "@/components/layout/scroll-container"
-import SelectLanguage from "@/components/select-language"
+import { TopControls } from "@/components/layout/top-controls"
 
 export default function Home() {
   return (
@@ -18,7 +18,7 @@ export default function Home() {
         <ProjectSection />
         <ContactSection />
       </ScrollContainer>
-      <SelectLanguage />
+      <TopControls />
     </>
   )
 }

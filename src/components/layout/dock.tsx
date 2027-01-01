@@ -21,7 +21,7 @@ import {
 } from "motion/react"
 import { useTranslations } from "next-intl"
 import { useRef, useState } from "react"
-import { useActiveSection, type SectionId } from "./active-section-context"
+import { useActiveSection, type SectionId } from "@/components/providers/active-section-provider"
 
 const DOCK_ITEMS: { titleKey: string; icon: React.ReactNode; target: SectionId }[] = [
   { titleKey: "home", icon: <Home className="h-full w-full" strokeWidth={1.75} />, target: "hero" },

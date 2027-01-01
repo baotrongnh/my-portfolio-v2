@@ -1,6 +1,6 @@
 "use client"
 
-import { useActiveSection } from "./active-section-context"
+import { useActiveSection } from "@/components/providers/active-section-provider"
 import { cn } from "@/lib/utils"
 
 export function MobileTopChrome() {

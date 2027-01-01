@@ -4,9 +4,9 @@ import { useLocale, useTranslations } from "next-intl"
 import { ArrowDown, Facebook, Github, Linkedin, Mail } from "lucide-react"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { Button } from "@/components/ui/button"
-import { HeroStudio3D } from "@/components/ui/hero-studio-3d"
-import { useActiveSection } from "@/components/layout/active-section-context"
-import { MODE_ACCENT_HEX, useHeroMode } from "@/components/layout/hero-mode-context"
+import { HeroStudio3D } from "@/components/three/hero-studio-3d"
+import { useActiveSection } from "@/components/providers/active-section-provider"
+import { MODE_ACCENT_HEX, useHeroMode } from "@/components/providers/hero-mode-provider"
 import { getProfile } from "@/lib/profile"
 
 const EASE_UI = [0.16, 1, 0.3, 1] as const
