@@ -1,12 +1,11 @@
-import Image from "next/image"
 import React from "react"
 import { Button } from "@/components/ui/button"
 import { Tilt } from "@/components/ui/tilt"
 import { siteConfig } from "@/lib/site"
-import { getTranslations } from "next-intl/server"
+import { getLocale, getTranslations } from "next-intl/server"
 import type { Metadata } from "next"
+import { getProfile } from "@/lib/profile"
 
-const cvPath = "/files/Resume_CV_NguyenHuynhBaoTrong.pdf"
 
 export const metadata: Metadata = {
   title: `About ${siteConfig.name}`,
@@ -25,6 +24,8 @@ export const metadata: Metadata = {
 
 export default async function About() {
   const t = await getTranslations("AboutSection")
+  const locale = await getLocale()
+  const profile = getProfile(locale)
 
   return (
     <div className="h-svh py-20 sm:py-40 flex items-center">
@@ -32,12 +33,14 @@ export default async function About() {
         <div className="grid grid-cols-12">
           <div className="col-span-12 lg:col-span-6 px-4 xl:px-7">
             <Tilt rotationFactor={8} isRevese>
-              <Image
-                alt={t("imageAlt")}
-                width={500}
-                height={500}
-                src="/images/avatar-2.jpg"
-                className="w-full rounded-2xl"
+              <img
+                alt={profile.imageAlt}
+                width={4200}
+                height={2800}
+                src={profile.avatar}
+                decoding="sync"
+                fetchPriority="high"
+                className="avatar-image h-auto w-full rounded-2xl"
               />
             </Tilt>
           </div>
@@ -45,12 +48,12 @@ export default async function About() {
           <div className="col-span-12 lg:col-span-6 px-3 xl:px-7 xl:pt-3">
             <p className="text-2xl font-bold text-primary">{t("eyebrow")}</p>
             <h1 className="text-4xl xl:text-5xl font-bold tracking-tight text-balance my-3 xl:mt-5 xl:mb-6">
-              {t("titlePrefix")} {t("titleName")}, {t("titleSuffix")}
+              {t("titlePrefix")} {profile.name}, {profile.role}
             </h1>
-            <p className="leading-7 text-justify text-muted-foreground">&quot;{t("bio")}&quot;</p>
+            <p className="leading-7 text-justify text-muted-foreground">&quot;{profile.bio}&quot;</p>
 
             <div className="mt-5">
-              <a href={cvPath} download="Resume_CV_NguyenHuynhBaoTrong.pdf">
+              <a href={profile.cvPath} download="Resume_CV_NguyenHuynhBaoTrong.pdf">
                 <Button>{t("downloadCv")}</Button>
               </a>
             </div>

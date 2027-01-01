@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useRef } from "react"
+import React, { useEffect, useLayoutEffect, useRef } from "react"
 import { SECTION_IDS, type SectionId, useActiveSection } from "./active-section-context"
 
 interface ScrollContainerProps {
@@ -10,6 +10,26 @@ interface ScrollContainerProps {
 export function ScrollContainer({ children }: ScrollContainerProps) {
   const deckRef = useRef<HTMLElement>(null)
   const { activeSection, setActiveSection, scrollToSection } = useActiveSection()
+
+  useLayoutEffect(() => {
+    const deck = deckRef.current
+    if (!deck) return
+
+    const previousScrollRestoration = window.history.scrollRestoration
+    window.history.scrollRestoration = "manual"
+    deck.scrollTop = 0
+    setActiveSection("hero")
+
+    const frame = window.requestAnimationFrame(() => {
+      deck.scrollTop = 0
+      setActiveSection("hero")
+    })
+
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.history.scrollRestoration = previousScrollRestoration
+    }
+  }, [setActiveSection])
 
   useEffect(() => {
     const deck = deckRef.current

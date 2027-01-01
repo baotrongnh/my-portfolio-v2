@@ -28,7 +28,7 @@ const SplashLayout = ({ children }: { children: React.ReactNode }) => {
                     <AppleHelloEnglishEffect speed={0.6} />
                     
                     {canContinue && (
-                         <div className="absolute bottom-20 animate-pulse text-muted-foreground text-sm tracking-widest uppercase font-medium">
+                         <div className="absolute bottom-20 text-muted-foreground text-sm font-medium">
                               Click anywhere to enter
                          </div>
                     )}

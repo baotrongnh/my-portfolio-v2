@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import Image from "next/image"
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react"
 import { useLocale, useTranslations } from "next-intl"
 import { ArrowUpRight, ChevronLeft, ChevronRight, List } from "lucide-react"
@@ -17,7 +16,6 @@ import { useActiveSection } from "@/components/layout/active-section-context"
 import {
   getCompanyInitials,
   getExperiences,
-  type LogoBackground,
   type ResolvedExperience,
 } from "@/lib/experience"
 import { cn } from "@/lib/utils"
@@ -25,26 +23,19 @@ import { cn } from "@/lib/utils"
 const EASE_UI = [0.16, 1, 0.3, 1] as const
 
 const LOGO_SIZE_CLASSES = {
+  xs: "h-6 w-6 rounded-md text-[10px]",
   sm: "h-8 w-8 rounded-lg text-[11px]",
   md: "h-10 w-10 rounded-lg text-xs",
-  lg: "h-12 w-12 sm:h-14 sm:w-14 rounded-xl text-sm sm:text-base",
+  lg: "h-11 w-11 sm:h-12 sm:w-12 lg:h-14 lg:w-14 rounded-xl text-sm sm:text-base",
 } as const
-
-const LOGO_BG_CLASSES: Record<LogoBackground, string> = {
-  light: "bg-white/95 border-white/25 text-neutral-900",
-  dark: "bg-[#1b1b21] border-white/12 text-foreground",
-  glass: "bg-white/[0.06] border-white/12 text-foreground",
-}
 
 function CompanyLogo({
   company,
   logo,
-  logoBg,
   size = "md",
 }: {
   company: string
   logo?: string
-  logoBg: LogoBackground
   size?: keyof typeof LOGO_SIZE_CLASSES
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
@@ -54,22 +45,19 @@ function CompanyLogo({
   return (
     <div
       className={cn(
-        "relative flex shrink-0 items-center justify-center overflow-hidden border",
+        "relative flex shrink-0 items-center justify-center overflow-hidden bg-white/[0.04]",
         LOGO_SIZE_CLASSES[size],
-        showImage
-          ? LOGO_BG_CLASSES[logoBg]
-          : "border-white/12 bg-[#1c1c22] text-foreground/90",
+        !showImage && "text-foreground/90",
       )}
     >
       {showImage && logo ? (
-        <Image
+        <img
           src={logo}
           alt={`${company} logo`}
-          fill
-          sizes={size === "lg" ? "56px" : "40px"}
-          unoptimized
+          width={56}
+          height={56}
           onError={() => setFailedSrc(logo)}
-          className="object-contain p-1.5"
+          className="h-full w-full object-cover object-center"
         />
       ) : (
         <span className="font-medium tracking-wide select-none">{initials}</span>
@@ -86,7 +74,7 @@ export default function ExperienceSection() {
 
   const sectionRef = useRef<HTMLDivElement>(null)
   const desktopItemRefs = useRef<Array<HTMLButtonElement | null>>([])
-  const mobileItemRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const compactItemRefs = useRef<Array<HTMLButtonElement | null>>([])
 
   const isInView = useInView(sectionRef, { once: true, amount: 0.2 })
 
@@ -97,6 +85,7 @@ export default function ExperienceSection() {
 
   const safeIndex = Math.min(activeIndex, Math.max(0, experiences.length - 1))
   const activeExperience: ResolvedExperience | undefined = experiences[safeIndex]
+  const useCompactGrid = experiences.length <= 3
 
   const selectStep = (nextIndex: number) => {
     if (nextIndex < 0 || nextIndex >= experiences.length || nextIndex === safeIndex) return
@@ -109,12 +98,14 @@ export default function ExperienceSection() {
       behavior: prefersReducedMotion ? "auto" : "smooth",
       block: "nearest",
     })
-    mobileItemRefs.current[safeIndex]?.scrollIntoView({
-      behavior: prefersReducedMotion ? "auto" : "smooth",
-      inline: "center",
-      block: "nearest",
-    })
-  }, [safeIndex, prefersReducedMotion])
+    if (!useCompactGrid) {
+      compactItemRefs.current[safeIndex]?.scrollIntoView({
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+        inline: "center",
+        block: "nearest",
+      })
+    }
+  }, [safeIndex, prefersReducedMotion, useCompactGrid])
 
   useEffect(() => {
     if (activeSection !== "experience" || experiences.length <= 1) return
@@ -152,115 +143,135 @@ export default function ExperienceSection() {
     enter: (dir: number) =>
       prefersReducedMotion
         ? { opacity: 0 }
-        : { opacity: 0, y: dir > 0 ? 12 : -12 },
+        : { opacity: 0, y: dir > 0 ? 10 : -10 },
     center: {
       opacity: 1,
       y: 0,
-      transition: { duration: prefersReducedMotion ? 0.12 : 0.24, ease: EASE_UI },
+      transition: { duration: prefersReducedMotion ? 0.12 : 0.22, ease: EASE_UI },
     },
     exit: (dir: number) =>
       prefersReducedMotion
         ? { opacity: 0 }
         : {
             opacity: 0,
-            y: dir > 0 ? -10 : 10,
-            transition: { duration: 0.16, ease: EASE_UI },
+            y: dir > 0 ? -8 : 8,
+            transition: { duration: 0.14, ease: EASE_UI },
           },
   }
 
   return (
-    <section id="experience" className="snap-section">
+    <section id="experience" className="snap-section viewport-fit-section">
       <div ref={sectionRef} className="section-inner">
         <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
           animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-          transition={{ duration: 0.48, ease: EASE_UI }}
+          transition={{ duration: 0.45, ease: EASE_UI }}
+          className="flex h-full max-h-[660px] min-h-0 w-full flex-col md:max-h-[760px] lg:max-h-[630px]"
         >
           {/* Section Header */}
-          <div className="mb-5 flex flex-col justify-between gap-3 sm:mb-7 sm:flex-row sm:items-end">
-            <div>
-              <h2 className="text-2xl font-semibold tracking-[-0.025em] leading-[1.1] text-foreground sm:text-4xl">
+          <div className="mb-2.5 shrink-0 md:mb-5 lg:mb-5">
+            <div className="flex items-center justify-between gap-2 md:items-end">
+              <h2 className="text-xl font-semibold tracking-[-0.025em] leading-[1.12] text-foreground sm:text-2xl md:text-3xl lg:text-[2.25rem]">
                 {t("title")} {t("titleHighlight")}
               </h2>
-              <p className="mt-1.5 max-w-[56ch] text-sm text-muted-foreground sm:text-base">
-                {t("description")}
-              </p>
-            </div>
 
-            {experiences.length > 1 && (
-              <div className="flex items-center gap-2 self-start sm:self-auto">
-                <div className="flex items-center gap-1">
+              {experiences.length > 1 && (
+                <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                  <div className="hidden items-center gap-1 md:flex">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-sm"
+                      onClick={() => selectStep(safeIndex - 1)}
+                      disabled={safeIndex === 0}
+                      aria-label={t("previous")}
+                      className="h-8 w-8 rounded-lg border-white/12 bg-transparent hover:bg-white/[0.06]"
+                    >
+                      <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-sm"
+                      onClick={() => selectStep(safeIndex + 1)}
+                      disabled={safeIndex === experiences.length - 1}
+                      aria-label={t("next")}
+                      className="h-8 w-8 rounded-lg border-white/12 bg-transparent hover:bg-white/[0.06]"
+                    >
+                      <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+                    </Button>
+                  </div>
+
                   <Button
                     type="button"
-                    variant="outline"
-                    size="icon-sm"
-                    onClick={() => selectStep(safeIndex - 1)}
-                    disabled={safeIndex === 0}
-                    aria-label={t("previous")}
-                    className="h-8 w-8 rounded-lg border-white/12 bg-transparent hover:bg-white/[0.06]"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setOverviewOpen(true)}
+                    className="h-8 gap-1.5 rounded-lg border border-white/[0.08] px-2.5 text-xs text-muted-foreground hover:bg-white/[0.06] hover:text-foreground md:border-transparent"
                   >
-                    <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-sm"
-                    onClick={() => selectStep(safeIndex + 1)}
-                    disabled={safeIndex === experiences.length - 1}
-                    aria-label={t("next")}
-                    className="h-8 w-8 rounded-lg border-white/12 bg-transparent hover:bg-white/[0.06]"
-                  >
-                    <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+                    <List className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                    <span>{t("viewDetails")}</span>
                   </Button>
                 </div>
+              )}
+            </div>
 
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setOverviewOpen(true)}
-                  className="h-8 gap-1.5 rounded-lg px-2.5 text-xs text-muted-foreground hover:bg-white/[0.06] hover:text-foreground"
-                >
-                  <List className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  {t("viewDetails")}
-                </Button>
-              </div>
-            )}
+            <p className="mt-1 max-w-[60ch] text-xs leading-[1.45] text-muted-foreground sm:text-sm lg:mt-1.5 lg:text-[15px]">
+              {t("description")}
+            </p>
           </div>
 
-          {/* Interactive Split Layout */}
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-8">
-            {/* Mobile Company Strip */}
-            <div className="panel-scroll -mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1 lg:hidden">
+          {/* Interactive Split Workspace */}
+          <div className="flex min-h-0 flex-1 flex-col gap-3 md:gap-4 lg:grid lg:grid-cols-12 lg:gap-7">
+            {/* Mobile & Tablet Company Switcher */}
+            <div
+              className={cn(
+                "shrink-0 lg:hidden",
+                useCompactGrid
+                  ? "flex gap-2 md:grid md:grid-cols-3"
+                  : "experience-company-carousel -mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1",
+              )}
+              role="tablist"
+              aria-label={t("experienceTitle")}
+            >
               {experiences.map((item, index) => {
                 const isActive = index === safeIndex
                 return (
                   <button
                     key={item.id}
                     ref={(el) => {
-                      mobileItemRefs.current[index] = el
+                      compactItemRefs.current[index] = el
                     }}
                     type="button"
+                    role="tab"
+                    aria-selected={isActive}
                     onClick={() => selectStep(index)}
-                    aria-current={isActive ? "step" : undefined}
                     className={cn(
-                      "flex min-w-[185px] max-w-[220px] shrink-0 snap-start items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors",
+                      "relative flex min-w-0 items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:justify-start md:gap-3 md:px-3.5 md:py-2.5",
+                      useCompactGrid ? "flex-auto md:flex-none" : "w-[11rem] shrink-0 snap-start",
                       isActive
                         ? "border-white/20 bg-card text-foreground"
-                        : "border-white/[0.07] bg-transparent text-muted-foreground hover:bg-white/[0.03]",
+                        : "border-white/[0.08] bg-white/[0.015] text-muted-foreground hover:bg-white/[0.04]",
                     )}
                   >
-                    <CompanyLogo
-                      company={item.company}
-                      logo={item.logo}
-                      logoBg={item.logoBg}
-                      size="sm"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-medium text-foreground">
+                    {isActive && (
+                      <motion.span
+                        layoutId="experience-compact-indicator"
+                        transition={{ type: "spring", bounce: 0, duration: 0.26 }}
+                        className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-accent"
+                      />
+                    )}
+                    <CompanyLogo company={item.company} logo={item.logo} size="xs" />
+                    <div className="min-w-0 md:flex-1">
+                      <p
+                        className={cn(
+                          "truncate text-xs font-medium md:text-sm",
+                          isActive ? "text-foreground" : "text-foreground/75",
+                        )}
+                      >
                         {item.company}
                       </p>
-                      <p className="truncate text-[11px] text-muted-foreground">
+                      <p className="hidden truncate text-xs text-muted-foreground md:block">
                         {item.role}
                       </p>
                     </div>
@@ -269,10 +280,15 @@ export default function ExperienceSection() {
               })}
             </div>
 
-            {/* Desktop Open Index List */}
-            <div className="hidden lg:col-span-5 lg:block">
-              <div className="panel-scroll max-h-[380px] overflow-y-auto pr-1">
-                <div className="divide-y divide-white/[0.06] border-y border-white/[0.06]">
+            {/* Desktop Index Column (4 cols) */}
+            <div className="hidden min-h-0 flex-col lg:col-span-4 lg:flex">
+              <div
+                className="panel-scroll min-h-0 flex-1 overflow-y-auto pr-1"
+                role="tablist"
+                aria-orientation="vertical"
+                aria-label={t("experienceTitle")}
+              >
+                <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
                   {experiences.map((item, index) => {
                     const isActive = index === safeIndex
                     return (
@@ -282,9 +298,10 @@ export default function ExperienceSection() {
                           desktopItemRefs.current[index] = el
                         }}
                         type="button"
+                        role="tab"
+                        aria-selected={isActive}
                         onClick={() => selectStep(index)}
-                        aria-current={isActive ? "step" : undefined}
-                        className="group relative flex w-full items-center gap-3.5 px-3 py-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="group relative flex w-full items-center gap-3.5 px-3.5 py-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {isActive && (
                           <motion.span
@@ -297,16 +314,11 @@ export default function ExperienceSection() {
                           <motion.span
                             layoutId="experience-active-bar"
                             transition={{ type: "spring", bounce: 0, duration: 0.28 }}
-                            className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-accent"
+                            className="absolute bottom-2.5 left-0 top-2.5 w-[2px] rounded-full bg-accent"
                           />
                         )}
 
-                        <CompanyLogo
-                          company={item.company}
-                          logo={item.logo}
-                          logoBg={item.logoBg}
-                          size="md"
-                        />
+                        <CompanyLogo company={item.company} logo={item.logo} size="md" />
 
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2">
@@ -327,10 +339,10 @@ export default function ExperienceSection() {
                             )}
                           </div>
 
-                          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                          <p className="mt-0.5 truncate text-[13px] text-foreground/75">
                             {item.role}
                           </p>
-                          <p className="mt-0.5 truncate text-[11px] text-muted-foreground/75">
+                          <p className="mt-1 truncate text-xs text-muted-foreground tabular-nums">
                             {item.period}
                           </p>
                         </div>
@@ -339,91 +351,116 @@ export default function ExperienceSection() {
                   })}
                 </div>
               </div>
+
+              <div className="mt-auto flex shrink-0 items-center justify-between border-t border-white/[0.08] pt-3.5 text-xs text-muted-foreground">
+                <span>{t("rolesCount", { count: experiences.length })}</span>
+                <span className="tabular-nums">
+                  {safeIndex + 1} / {experiences.length}
+                </span>
+              </div>
             </div>
 
-            {/* Right Detail Panel */}
-            <div className="studio-surface p-5 sm:p-6 lg:col-span-7 lg:p-7">
-              <AnimatePresence mode="popLayout" initial={false} custom={direction}>
+            {/* Detail Panel — Primary Focal Point (8 cols on desktop, full remaining height on mobile/tablet) */}
+            <div className="studio-surface flex min-h-0 flex-1 flex-col overflow-hidden lg:col-span-8">
+              <AnimatePresence mode="wait" initial={false} custom={direction}>
                 <motion.article
                   key={activeExperience.id}
+                  role="tabpanel"
                   custom={direction}
                   variants={detailVariants}
                   initial="enter"
                   animate="center"
                   exit="exit"
-                  className="flex w-full flex-col"
+                  className="flex h-full min-h-0 flex-col"
                 >
-                  <div className="flex items-start gap-3.5 sm:gap-4">
-                    <CompanyLogo
-                      company={activeExperience.company}
-                      logo={activeExperience.logo}
-                      logoBg={activeExperience.logoBg}
-                      size="lg"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                        {activeExperience.companyUrl ? (
-                          <a
-                            href={activeExperience.companyUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-sm font-medium text-accent transition-colors hover:underline"
-                          >
-                            <span>{activeExperience.company}</span>
-                            <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                          </a>
-                        ) : (
-                          <span className="text-sm font-medium text-accent">
-                            {activeExperience.company}
-                          </span>
+                  {/* Top Identity Header */}
+                  <div className="shrink-0 border-b border-white/[0.08] px-3.5 py-3 sm:px-6 sm:py-4 lg:px-7 lg:py-5">
+                    <div className="flex items-start gap-3 sm:gap-4">
+                      <CompanyLogo
+                        company={activeExperience.company}
+                        logo={activeExperience.logo}
+                        size="lg"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+                          {activeExperience.companyUrl ? (
+                            <a
+                              href={activeExperience.companyUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-accent transition-colors hover:underline sm:text-sm"
+                            >
+                              <span>{activeExperience.company}</span>
+                              <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                            </a>
+                          ) : (
+                            <span className="text-xs font-medium text-accent sm:text-sm">
+                              {activeExperience.company}
+                            </span>
+                          )}
+
+                          {activeExperience.current && (
+                            <span className="text-[11px] font-medium text-accent lg:hidden">
+                              {t("currentBadge")}
+                            </span>
+                          )}
+                        </div>
+
+                        <h3 className="mt-0.5 text-base font-semibold tracking-[-0.02em] leading-snug text-foreground sm:text-xl lg:text-[1.5rem]">
+                          {activeExperience.role}
+                        </h3>
+
+                        {metaParts.length > 0 && (
+                          <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground sm:text-[13px]">
+                            {metaParts.join(" · ")}
+                          </p>
                         )}
                       </div>
-
-                      <h3 className="mt-0.5 text-lg font-semibold tracking-[-0.02em] text-foreground sm:text-2xl">
-                        {activeExperience.role}
-                      </h3>
-
-                      {metaParts.length > 0 && (
-                        <p className="mt-1 text-xs text-muted-foreground sm:text-[13px]">
-                          {metaParts.join(" · ")}
-                        </p>
-                      )}
                     </div>
                   </div>
 
-                  <p className="mt-4 text-sm leading-[1.6] text-foreground/85 sm:text-[15px]">
-                    {activeExperience.description}
-                  </p>
+                  {/* Middle Scrollable Body */}
+                  <div className="panel-scroll min-h-0 flex-1 overflow-y-auto px-3.5 py-3 sm:px-6 sm:py-4 lg:px-7 lg:py-5">
+                    <p className="text-[12.5px] leading-[1.5] text-foreground/88 sm:text-sm sm:leading-[1.58] lg:text-[15px] lg:leading-[1.6]">
+                      {activeExperience.description}
+                    </p>
 
-                  {activeExperience.responsibilities.length > 0 && (
-                    <div className="mt-4 border-t border-white/[0.08] pt-4">
-                      <h4 className="mb-2 text-xs font-medium text-muted-foreground">
-                        {t("responsibilities")}
-                      </h4>
-                      <ul className="panel-scroll max-h-[110px] space-y-2 overflow-y-auto pr-1.5 sm:max-h-[165px]">
-                        {activeExperience.responsibilities.map((item, idx) => (
-                          <li
-                            key={`${activeExperience.id}-resp-${idx}`}
-                            className="flex gap-2.5 text-xs leading-6 text-foreground/80 sm:text-sm"
-                          >
-                            <span className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-foreground/45" />
-                            <span>{item}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+                    {activeExperience.responsibilities.length > 0 && (
+                      <div className="mt-3 border-t border-white/[0.06] pt-3 sm:mt-4 sm:pt-4">
+                        <h4 className="mb-2 text-xs font-medium text-muted-foreground sm:mb-2.5">
+                          {t("responsibilities")}
+                        </h4>
+                        <ul className="space-y-1.5 sm:space-y-2">
+                          {activeExperience.responsibilities.map((item, idx) => (
+                            <li
+                              key={`${activeExperience.id}-resp-${idx}`}
+                              className="flex gap-2.5 text-[12.5px] leading-[1.48] text-foreground/82 sm:text-[13.5px] sm:leading-[1.52] lg:text-sm lg:leading-[1.55]"
+                            >
+                              <span className="mt-[0.5rem] h-1 w-1 shrink-0 rounded-full bg-foreground/45" />
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
 
+                  {/* Bottom Technologies Footer */}
                   {activeExperience.technologies.length > 0 && (
-                    <div className="mt-4 flex flex-wrap gap-1.5 border-t border-white/[0.08] pt-4">
-                      {activeExperience.technologies.map((tech) => (
-                        <span
-                          key={`${activeExperience.id}-tech-${tech}`}
-                          className="rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs font-medium text-foreground/85"
-                        >
-                          {tech}
+                    <div className="shrink-0 border-t border-white/[0.08] bg-white/[0.015] px-3.5 py-2.5 sm:px-6 sm:py-3.5 lg:px-7">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <span className="mr-1 text-[11px] font-medium text-muted-foreground sm:text-xs">
+                          {t("technologies")}
                         </span>
-                      ))}
+                        {activeExperience.technologies.map((tech) => (
+                          <span
+                            key={`${activeExperience.id}-tech-${tech}`}
+                            className="rounded-md bg-white/[0.05] px-2 py-0.5 text-[11px] font-medium text-foreground/88 sm:px-2.5 sm:py-1 sm:text-xs"
+                          >
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </motion.article>
@@ -455,16 +492,11 @@ export default function ExperienceSection() {
                     setOverviewOpen(false)
                   }}
                   className={cn(
-                    "flex w-full items-start gap-3.5 py-4 text-left transition-colors hover:bg-white/[0.02] px-2 rounded-lg",
+                    "flex w-full items-start gap-3.5 rounded-lg px-2 py-4 text-left transition-colors hover:bg-white/[0.02]",
                     isActive && "bg-white/[0.03]",
                   )}
                 >
-                  <CompanyLogo
-                    company={item.company}
-                    logo={item.logo}
-                    logoBg={item.logoBg}
-                    size="md"
-                  />
+                  <CompanyLogo company={item.company} logo={item.logo} size="md" />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-medium text-accent">{item.company}</span>

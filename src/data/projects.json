@@ -1,0 +1,97 @@
+[
+  {
+    "key": "homeiq",
+    "thumbnail": "/images/homeiq-project-thumb.png",
+    "link": "https://homeiq-gamma.vercel.app",
+    "github": "",
+    "technologies": ["Next.js", "NestJS", "PostgreSQL", "Redis", "React Native", "Arduino"],
+    "en": {
+      "title": "HomeIQ",
+      "role": "Team Leader & Full-stack Developer",
+      "duration": "January 2026 – April 2026",
+      "description": "A smart serviced apartment management platform that integrates IoT device control through a mobile application."
+    },
+    "vi": {
+      "title": "HomeIQ",
+      "role": "Team Leader & Full-stack Developer",
+      "duration": "Tháng 1/2026 – Tháng 4/2026",
+      "description": "Nền tảng quản lý căn hộ dịch vụ thông minh tích hợp điều khiển thiết bị IoT thông qua ứng dụng di động."
+    }
+  },
+  {
+    "key": "lensor",
+    "thumbnail": "/images/lensor-project-thumb.png",
+    "link": "https://lensor-frontend.vercel.app",
+    "github": "",
+    "technologies": ["Next.js", "NestJS", "MongoDB", "Redis", "Zustand"],
+    "en": {
+      "title": "Lensor",
+      "role": "Full-stack Developer",
+      "duration": "August 2025 – November 2025",
+      "description": "A photography-focused social platform and digital marketplace where photographers can share content and buy or sell digital photo presets."
+    },
+    "vi": {
+      "title": "Lensor",
+      "role": "Full-stack Developer",
+      "duration": "Tháng 8/2025 – Tháng 11/2025",
+      "description": "Nền tảng mạng xã hội theo chủ đề nhiếp ảnh và marketplace kỹ thuật số nơi người chụp ảnh có thể chia sẻ nội dung và mua/bán preset ảnh kỹ thuật số."
+    }
+  },
+  {
+    "key": "phu-cuong-logistics",
+    "thumbnail": "/images/phucuong-project-thumb.png",
+    "link": "https://phucuonglogistic.com",
+    "github": "",
+    "technologies": ["Next.js", "Tailwind CSS", "NestJS", "MySQL"],
+    "en": {
+      "title": "Phu Cuong Logistics",
+      "role": "Full-stack Developer",
+      "duration": "June 2026 – July 2026",
+      "description": "A responsive B2B website showcasing agricultural products, export services, and international logistics capabilities."
+    },
+    "vi": {
+      "title": "Phu Cuong Logistics",
+      "role": "Full-stack Developer",
+      "duration": "Tháng 6/2026 – Tháng 7/2026",
+      "description": "Website B2B responsive giới thiệu sản phẩm nông nghiệp, dịch vụ xuất khẩu và năng lực logistics quốc tế."
+    }
+  },
+  {
+    "key": "fpt-mentor",
+    "thumbnail": "/images/blank-project-thumb.png",
+    "link": "",
+    "github": "https://github.com/baotrongnh/swp-mentor-booking-client",
+    "technologies": ["Next.js", "ExpressJS", "MySQL", "Zustand"],
+    "en": {
+      "title": "FPT Mentor",
+      "role": "Team Leader & Front-end Developer",
+      "duration": "January 2024 – March 2024",
+      "description": "A student mentoring and appointment scheduling platform developed for FPT University."
+    },
+    "vi": {
+      "title": "FPT Mentor",
+      "role": "Team Leader & Front-end Developer",
+      "duration": "Tháng 1/2024 – Tháng 3/2024",
+      "description": "Nền tảng hướng dẫn sinh viên và đặt lịch hẹn được phát triển cho FPT University."
+    }
+  },
+  {
+    "key": "ours",
+    "thumbnail": "/images/blank-project-thumb.png",
+    "link": "https://us-mocha-iota.vercel.app",
+    "github": "",
+    "technologies": ["Next.js", "Tailwind CSS"],
+    "en": {
+      "title": "Ours",
+      "role": "Full-stack Developer",
+      "duration": "September 2026 – October 2026",
+      "description": "A personalized web application for couples to manage shared memories, plan activities, and exchange private digital letters."
+    },
+    "vi": {
+      "title": "Ours",
+      "role": "Full-stack Developer",
+      "duration": "Tháng 9/2026 – Tháng 10/2026",
+      "description": "Ứng dụng web cá nhân hóa cho các cặp đôi để quản lý ký ức chung, lên kế hoạch hoạt động và trao đổi thư kỹ thuật số riêng tư."
+    }
+  }
+]

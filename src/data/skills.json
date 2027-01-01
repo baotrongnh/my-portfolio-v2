@@ -1,0 +1,170 @@
+{
+  "en": {
+    "title": "Skills &",
+    "titleHighlight": "Expertise",
+    "description": "Key technologies and workflows I use to design, build, and ship full-stack digital products.",
+    "skills": {
+      "languages": {
+        "category": "Programming Languages",
+        "items": [
+          "JavaScript",
+          "TypeScript",
+          "Java",
+          "C/C++"
+        ]
+      },
+      "frontend": {
+        "category": "Frontend Development",
+        "items": [
+          "ReactJS",
+          "Next.js",
+          "React Native",
+          "VueJS",
+          "NuxtJS",
+          "HTML5",
+          "CSS3",
+          "Tailwind CSS"
+        ]
+      },
+      "styling": {
+        "category": "UI Libraries & Styling",
+        "items": [
+          "shadcn/ui",
+          "Ant Design",
+          "Mantine UI",
+          "Bootstrap"
+        ]
+      },
+      "backend": {
+        "category": "Backend Development",
+        "items": [
+          "Node.js",
+          "NestJS",
+          "ExpressJS",
+          "RESTful API Development"
+        ]
+      },
+      "databases": {
+        "category": "Databases & Caching",
+        "items": [
+          "PostgreSQL",
+          "MySQL",
+          "MongoDB",
+          "Redis"
+        ]
+      },
+      "state": {
+        "category": "State Management",
+        "items": [
+          "Zustand",
+          "Redux"
+        ]
+      },
+      "ai": {
+        "category": "AI & Development Tools",
+        "items": [
+          "Cursor",
+          "GitHub Copilot",
+          "Antigravity",
+          "Prompt Engineering",
+          "AI-assisted Development"
+        ]
+      },
+      "tools": {
+        "category": "Other Tools & Technologies",
+        "items": [
+          "Git",
+          "GitHub",
+          "Postman",
+          "Docker",
+          "Figma",
+          "Arduino / IoT"
+        ]
+      }
+    }
+  },
+  "vi": {
+    "title": "Kỹ năng &",
+    "titleHighlight": "Chuyên môn",
+    "description": "Các công nghệ và quy trình tôi sử dụng để thiết kế, xây dựng và triển khai sản phẩm số full-stack.",
+    "skills": {
+      "languages": {
+        "category": "Ngôn ngữ lập trình",
+        "items": [
+          "JavaScript",
+          "TypeScript",
+          "Java",
+          "C/C++"
+        ]
+      },
+      "frontend": {
+        "category": "Phát triển Frontend",
+        "items": [
+          "ReactJS",
+          "Next.js",
+          "React Native",
+          "VueJS",
+          "NuxtJS",
+          "HTML5",
+          "CSS3",
+          "Tailwind CSS"
+        ]
+      },
+      "styling": {
+        "category": "UI Libraries & Styling",
+        "items": [
+          "shadcn/ui",
+          "Ant Design",
+          "Mantine UI",
+          "Bootstrap"
+        ]
+      },
+      "backend": {
+        "category": "Phát triển Backend",
+        "items": [
+          "Node.js",
+          "NestJS",
+          "ExpressJS",
+          "RESTful API Development"
+        ]
+      },
+      "databases": {
+        "category": "Cơ sở dữ liệu & Caching",
+        "items": [
+          "PostgreSQL",
+          "MySQL",
+          "MongoDB",
+          "Redis"
+        ]
+      },
+      "state": {
+        "category": "Quản lý trạng thái",
+        "items": [
+          "Zustand",
+          "Redux"
+        ]
+      },
+      "ai": {
+        "category": "AI & Công cụ phát triển",
+        "items": [
+          "Cursor",
+          "GitHub Copilot",
+          "Antigravity",
+          "Prompt Engineering",
+          "AI-assisted Development"
+        ]
+      },
+      "tools": {
+        "category": "Công cụ & Công nghệ khác",
+        "items": [
+          "Git",
+          "GitHub",
+          "Postman",
+          "Docker",
+          "Figma",
+          "Arduino / IoT"
+        ]
+      }
+    }
+  }
+}

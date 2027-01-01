@@ -1,0 +1,54 @@
+{
+  "en": {
+    "name": "Nguyen Huynh Bao Trong",
+    "role": "Full-stack Developer",
+    "description": "Portfolio of Nguyen Huynh Bao Trong, a Software Engineering graduate and full-stack developer focused on modern web applications, APIs, databases, and IoT-enabled systems.",
+    "bio": "FPT University Software Engineering graduate with full-stack experience in ReactJS, Next.js, Node.js, and NestJS. I build responsive interfaces and reliable backend services, with hands-on work in APIs, databases, and IoT.",
+    "location": "Ho Chi Minh City, Vietnam",
+    "imageAlt": "Nguyen Huynh Bao Trong - Full-stack Developer",
+    "avatar": "/images/avatar-2.jpg",
+    "cvPath": "/files/Resume_CV_NguyenHuynhBaoTrong.pdf",
+    "email": "nhbaotrong@gmail.com",
+    "github": "https://github.com/baotrongnh",
+    "linkedin": "https://www.linkedin.com/in/baotrongnh",
+    "messenger": "https://www.facebook.com/baotrong.nguyenhuynh.52/",
+    "keywords": [
+      "Nguyen Huynh Bao Trong",
+      "Bao Trong",
+      "NHBT",
+      "full-stack developer",
+      "software engineer",
+      "React developer",
+      "Next.js developer",
+      "Node.js developer",
+      "NestJS developer",
+      "Vietnam developer"
+    ]
+  },
+  "vi": {
+    "name": "Nguyễn Huỳnh Bảo Trọng",
+    "role": "Full-stack Developer",
+    "description": "Portfolio của Nguyễn Huỳnh Bảo Trọng, tốt nghiệp Kỹ thuật phần mềm và phát triển full-stack với React, Next.js, Node.js, NestJS, API, database và IoT.",
+    "bio": "Tốt nghiệp Kỹ thuật phần mềm tại FPT University, có kinh nghiệm full-stack với ReactJS, Next.js, Node.js và NestJS. Tôi xây dựng giao diện responsive, backend đáng tin cậy và từng làm việc với API, database cùng IoT.",
+    "location": "Thành phố Hồ Chí Minh, Việt Nam",
+    "imageAlt": "Nguyễn Huỳnh Bảo Trọng - Full-stack Developer",
+    "avatar": "/images/avatar-2.jpg",
+    "cvPath": "/files/Resume_CV_NguyenHuynhBaoTrong.pdf",
+    "email": "nhbaotrong@gmail.com",
+    "github": "https://github.com/baotrongnh",
+    "linkedin": "https://www.linkedin.com/in/baotrongnh",
+    "messenger": "https://www.facebook.com/baotrong.nguyenhuynh.52/",
+    "keywords": [
+      "Nguyễn Huỳnh Bảo Trọng",
+      "Bảo Trọng",
+      "NHBT",
+      "full-stack developer",
+      "software engineer",
+      "React developer",
+      "Next.js developer",
+      "Node.js developer",
+      "NestJS developer",
+      "Vietnam developer"
+    ]
+  }
+}

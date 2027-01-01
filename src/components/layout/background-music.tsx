@@ -94,35 +94,13 @@ export function BackgroundMusic() {
         className={cn(
           "fixed top-5 left-5 z-[100] flex items-center justify-center",
           "w-11 h-11 rounded-full",
-          "bg-white/5 backdrop-blur-xl border border-white/10",
-          "hover:bg-white/10 hover:border-white/20 hover:scale-110",
+          "bg-[#141418]/92 backdrop-blur-xl border border-white/10",
+          "hover:bg-white/10 hover:border-white/20",
           "transition-all duration-300 ease-out",
           "group cursor-pointer"
         )}
         aria-label={isMuted ? "Unmute music" : "Mute music"}
       >
-        {/* Animated sound waves ring when playing */}
-        <AnimatePresence>
-          {isPlaying && !isMuted && (
-            <>
-              <motion.span
-                key="ring1"
-                initial={{ opacity: 0.6, scale: 1 }}
-                animate={{ opacity: 0, scale: 2 }}
-                transition={{ duration: 2, repeat: Infinity, ease: "easeOut" }}
-                className="absolute inset-0 rounded-full border border-primary/30"
-              />
-              <motion.span
-                key="ring2"
-                initial={{ opacity: 0.4, scale: 1 }}
-                animate={{ opacity: 0, scale: 1.7 }}
-                transition={{ duration: 2, repeat: Infinity, ease: "easeOut", delay: 0.5 }}
-                className="absolute inset-0 rounded-full border border-primary/20"
-              />
-            </>
-          )}
-        </AnimatePresence>
-
         {/* Icon */}
         <AnimatePresence mode="wait">
           {isMuted || !isPlaying ? (
