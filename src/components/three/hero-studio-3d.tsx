@@ -148,18 +148,18 @@ export function HeroStudio3D({
       if (modelId === "laptop") {
         engineRef.current.codeBuildPulse = 1
         playSoftPulseTone(523.25, 0.065)
-        showBadge("Build âœ“ 1.4s")
+        showBadge("Build ✓ 1.4s")
       } else if (modelId === "audit") {
         engineRef.current.auditScanPulse = 1
         playSoftPulseTone(659.25, 0.065)
-        showBadge("ITGC Â· PASS")
+        showBadge("ITGC · PASS")
       } else if (modelId === "piano") {
         PIANO_ARPEGGIO_WHITE_INDICES.forEach((whiteIdx, step) => {
           const key = WHITE_KEYS[whiteIdx]
           const tid = window.setTimeout(() => {
             playPianoFrequency(key.freq, 0.15, 1.45)
             engineRef.current.pianoKeyPress[key.note] = 1
-            showBadge(`â™ª ${key.note}`, 1600)
+            showBadge(`♪ ${key.note}`, 1600)
           }, step * 170)
           timersRef.current.push(tid)
         })
@@ -169,7 +169,7 @@ export function HeroStudio3D({
           const tid = window.setTimeout(() => {
             playGuitarString(strIdx, 0.11)
             engineRef.current.guitarStringVibe[strIdx] = 1
-            showBadge(`â™ª ${GUITAR_STRING_NOTES[strIdx]}`, 1500)
+            showBadge(`♪ ${GUITAR_STRING_NOTES[strIdx]}`, 1500)
           }, step * 55)
           timersRef.current.push(tid)
         })
@@ -179,7 +179,7 @@ export function HeroStudio3D({
           const tid = window.setTimeout(() => {
             playFluteNote(item.freq, 0.1, 0.56)
             engineRef.current.fluteBreathPulse = 1
-            showBadge(`â™ª ${item.note}`, 1500)
+            showBadge(`♪ ${item.note}`, 1500)
           }, step * 210)
           timersRef.current.push(tid)
         })
@@ -189,14 +189,14 @@ export function HeroStudio3D({
           const tid = window.setTimeout(() => {
             playViolinString(strIdx, 0.12)
             engineRef.current.violinStringVibe[strIdx] = 1
-            showBadge(`â™ª ${["G3", "D4", "A4", "E5"][strIdx]}`, 1500)
+            showBadge(`♪ ${["G3", "D4", "A4", "E5"][strIdx]}`, 1500)
           }, step * 125)
           timersRef.current.push(tid)
         })
       } else if (modelId === "camera") {
         engineRef.current.cameraShutterPulse = 1
         playCameraShutter(0.16)
-        showBadge("1/250s Â· f/1.8 Â· ISO 200", 2000)
+        showBadge("1/250s · f/1.8 · ISO 200", 2000)
       }
     },
     [clearTimers, showBadge],
@@ -322,17 +322,17 @@ export function HeroStudio3D({
         const spruceWoodTex = trackTex(createWoodGrainTexture(THREE, "spruce"))
         const bambooWoodTex = trackTex(createWoodGrainTexture(THREE, "bamboo"))
         const auditCardTex1 = trackTex(
-          createAuditCardTexture(THREE, "ITGC Â· ACCESS", [
-            { label: "Role-Based Access", status: "PASS âœ“" },
-            { label: "MFA Enforcement", status: "PASS âœ“" },
-            { label: "Privilege Review", status: "PASS âœ“" },
+          createAuditCardTexture(THREE, "ITGC · ACCESS", [
+            { label: "Role-Based Access", status: "PASS ✓" },
+            { label: "MFA Enforcement", status: "PASS ✓" },
+            { label: "Privilege Review", status: "PASS ✓" },
           ]),
         )
         const auditCardTex2 = trackTex(
-          createAuditCardTexture(THREE, "ERP Â· INTEGRITY", [
-            { label: "Change Management", status: "PASS âœ“" },
-            { label: "Audit Trail Logs", status: "PASS âœ“" },
-            { label: "Data Backup SLA", status: "PASS âœ“" },
+          createAuditCardTexture(THREE, "ERP · INTEGRITY", [
+            { label: "Change Management", status: "PASS ✓" },
+            { label: "Audit Trail Logs", status: "PASS ✓" },
+            { label: "Data Backup SLA", status: "PASS ✓" },
           ]),
         )
 
@@ -607,7 +607,7 @@ export function HeroStudio3D({
         }
 
         // =====================================================================
-        // MODEL 3: SCULPTED GRAND PIANO (Music â€” Upgraded with Curved S-Rim,
+        // MODEL 3: SCULPTED GRAND PIANO (Music — Upgraded with Curved S-Rim,
         //          Open Gloss Lid, Gold Harp Strings, Sheet Music & Playable Keys!)
         // =====================================================================
         const pianoGroup = new THREE.Group()
@@ -857,7 +857,7 @@ export function HeroStudio3D({
         }
 
         // =====================================================================
-        // MODEL 4: ACOUSTIC GUITAR (Music â€” Warm Spruce Body, 6 Vibrating Strings)
+        // MODEL 4: ACOUSTIC GUITAR (Music — Warm Spruce Body, 6 Vibrating Strings)
         // =====================================================================
         const guitarGroup = new THREE.Group()
         const guitarStrings: Array<import("three").Mesh> = []
@@ -1020,7 +1020,7 @@ export function HeroStudio3D({
         }
 
         // =====================================================================
-        // MODEL 5: BAMBOO / TRANSVERSE FLUTE ("SÃ¡o" â€” Music)
+        // MODEL 5: BAMBOO / TRANSVERSE FLUTE ("Sáo" — Music)
         // =====================================================================
         const fluteGroup = new THREE.Group()
         const fluteWaveRings: Array<{
@@ -1326,7 +1326,7 @@ export function HeroStudio3D({
         }
 
         // =====================================================================
-        // MODEL 7: PRECISION RANGEFINDER / MIRRORLESS CAMERA (Photo â€” Green!)
+        // MODEL 7: PRECISION RANGEFINDER / MIRRORLESS CAMERA (Photo — Green!)
         // =====================================================================
         const cameraGroup = new THREE.Group()
         let shutterBtnMesh: import("three").Mesh
@@ -1568,7 +1568,7 @@ export function HeroStudio3D({
           camera: cameraGroup,
         }
 
-        // â”€â”€â”€ Orbit & Raycast Interaction State â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // --- Orbit & Raycast Interaction State ---
         const raycaster = new THREE.Raycaster()
         const pointerNdc = new THREE.Vector2(99, 99)
 
@@ -1642,7 +1642,7 @@ export function HeroStudio3D({
               if (data.action === "piano-key" && data.note && data.freq) {
                 playPianoFrequency(data.freq, 0.17, 1.45)
                 engineRef.current.pianoKeyPress[data.note] = 1
-                showBadge(`â™ª ${data.note}`, 1500)
+                showBadge(`♪ ${data.note}`, 1500)
               } else if (data.action === "piano-body") {
                 engineRef.current.triggerModelAction?.("piano")
               } else if (data.action === "guitar-string") {
@@ -1650,7 +1650,7 @@ export function HeroStudio3D({
                 playGuitarString(idx, 0.14)
                 engineRef.current.guitarStringVibe[idx] = 1
                 engineRef.current.guitarStrumPulse = 0.65
-                showBadge(`â™ª ${GUITAR_STRING_NOTES[idx]}`, 1500)
+                showBadge(`♪ ${GUITAR_STRING_NOTES[idx]}`, 1500)
               } else if (data.action === "guitar") {
                 engineRef.current.triggerModelAction?.("guitar")
               } else if (data.action === "flute") {
@@ -1660,7 +1660,7 @@ export function HeroStudio3D({
                 playViolinString(idx, 0.14)
                 engineRef.current.violinStringVibe[idx] = 1
                 engineRef.current.violinPluckPulse = 0.75
-                showBadge(`â™ª ${["G3", "D4", "A4", "E5"][idx]}`, 1500)
+                showBadge(`♪ ${["G3", "D4", "A4", "E5"][idx]}`, 1500)
               } else if (data.action === "violin") {
                 engineRef.current.triggerModelAction?.("violin")
               } else if (data.action === "audit") {
@@ -1976,7 +1976,7 @@ export function HeroStudio3D({
             role="img"
             aria-label={
               isVi
-                ? `MÃ´ hÃ¬nh 3D tÆ°Æ¡ng tÃ¡c: ${activeModel}. KÃ©o Ä‘á»ƒ xoay hoáº·c cháº¡m Ä‘á»ƒ tÆ°Æ¡ng tÃ¡c.`
+                ? `Mô hình 3D tương tác: ${activeModel}. Kéo để xoay hoặc chạm để tương tác.`
                 : `Interactive 3D model: ${activeModel}. Drag to orbit or click to interact.`
             }
             className={cn(
@@ -1987,7 +1987,7 @@ export function HeroStudio3D({
           />
         ) : (
           <div className="relative z-10 flex h-full w-full items-center justify-center text-xs text-muted-foreground">
-            {isVi ? "TrÃ¬nh duyá»‡t khÃ´ng há»— trá»£ WebGL 3D." : "WebGL 3D unavailable."}
+            {isVi ? "Trình duyệt không hỗ trợ WebGL 3D." : "WebGL 3D unavailable."}
           </div>
         )}
 
@@ -2007,8 +2007,8 @@ export function HeroStudio3D({
               <button
                 type="button"
                 onClick={nextModel}
-                aria-label={isVi ? "Chuyá»ƒn sang mÃ´ hÃ¬nh tiáº¿p theo" : "Next 3D model"}
-                title={isVi ? "MÃ´ hÃ¬nh tiáº¿p theo" : "Next model"}
+                aria-label={isVi ? "Chuyển sang mô hình tiếp theo" : "Next 3D model"}
+                title={isVi ? "Mô hình tiếp theo" : "Next model"}
                 className="flex h-7 w-7 items-center justify-center rounded-full border border-accent/35 bg-[#141418]/88 text-accent backdrop-blur-md transition-colors hover:border-accent/65 hover:bg-accent/15 sm:h-8 sm:w-8"
               >
                 <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={2} />
@@ -2022,10 +2022,10 @@ export function HeroStudio3D({
                 aria-label={
                   paused
                     ? isVi
-                      ? "Tiáº¿p tá»¥c xoay 3D"
+                      ? "Tiếp tục xoay 3D"
                       : "Resume 3D motion"
                     : isVi
-                      ? "Táº¡m dá»«ng xoay 3D"
+                      ? "Tạm dừng xoay 3D"
                       : "Pause 3D motion"
                 }
                 aria-pressed={paused}
@@ -2044,8 +2044,8 @@ export function HeroStudio3D({
               onClick={() => {
                 engineRef.current.resetRequested = true
               }}
-              aria-label={isVi ? "Äáº·t láº¡i gÃ³c nhÃ¬n 3D" : "Reset 3D view"}
-              title={isVi ? "Äáº·t láº¡i gÃ³c nhÃ¬n" : "Reset view"}
+              aria-label={isVi ? "Đặt lại góc nhìn 3D" : "Reset 3D view"}
+              title={isVi ? "Đặt lại góc nhìn" : "Reset view"}
               className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-[#141418]/88 text-muted-foreground backdrop-blur-md transition-colors hover:border-white/20 hover:text-foreground sm:h-8 sm:w-8"
             >
               <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
