@@ -89,12 +89,12 @@ export default async function RootLayout({
   const messages = await getMessages();
 
   return (
-    <html lang={locale} className="dark" suppressHydrationWarning>
+    <html lang={locale} className="dark" style={{ colorScheme: "dark" }} suppressHydrationWarning>
       <body
         className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}
       >
         <NextIntlClientProvider locale={locale} messages={messages}>
-          <ThemeProvider defaultTheme="system">
+          <ThemeProvider>
             <ActiveSectionProvider>
               <HeroModeProvider>
                 <SplashLayout>
