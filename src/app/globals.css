@@ -64,30 +64,11 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-:root {
+:root,
+.dark {
+  color-scheme: dark;
   --radius: 0.875rem;
   --ease-ui: cubic-bezier(0.16, 1, 0.3, 1);
-  --background: #f5f4f0;
-  --foreground: #141416;
-  --card: #eceae4;
-  --card-foreground: #141416;
-  --popover: #f5f4f0;
-  --popover-foreground: #141416;
-  --primary: #141416;
-  --primary-foreground: #f5f4f0;
-  --secondary: #e5e3dc;
-  --secondary-foreground: #141416;
-  --muted: #e5e3dc;
-  --muted-foreground: #5c5c64;
-  --accent: #2f62d6;
-  --accent-foreground: #f5f4f0;
-  --destructive: #d9383a;
-  --border: rgba(20, 20, 22, 0.12);
-  --input: rgba(20, 20, 22, 0.14);
-  --ring: #2f62d6;
-}
-
-.dark {
   --background: #0d0d10;
   --foreground: #f2f1ed;
   --card: #151519;
@@ -111,16 +92,8 @@
   --ring: #6796f5;
 }
 
-/* Global Mode Accent Themes (Tech = Blue, Music = Purple, Photo = Green) */
+/* Global Mode Accent Themes (Dark-only: Tech = Blue, Music = Purple, Photo = Green) */
 html[data-hero-mode="music"] {
-  --accent: #7c3aed;
-  --accent-soft: #a78bfa;
-  --accent-glow: rgba(139, 92, 246, 0.22);
-  --accent-grid: rgba(167, 139, 250, 0.22);
-  --ring: #7c3aed;
-}
-
-html.dark[data-hero-mode="music"] {
   --accent: #a78bfa;
   --accent-soft: #c4b5fd;
   --accent-glow: rgba(139, 92, 246, 0.24);
@@ -129,14 +102,6 @@ html.dark[data-hero-mode="music"] {
 }
 
 html[data-hero-mode="photo"] {
-  --accent: #059669;
-  --accent-soft: #34d399;
-  --accent-glow: rgba(16, 185, 129, 0.2);
-  --accent-grid: rgba(52, 211, 153, 0.22);
-  --ring: #059669;
-}
-
-html.dark[data-hero-mode="photo"] {
   --accent: #34d399;
   --accent-soft: #6ee7b7;
   --accent-glow: rgba(16, 185, 129, 0.22);
@@ -426,12 +391,6 @@ html.dark[data-hero-mode="photo"] {
 .mobile-dock-button {
   background: #141418;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
-}
-
-html:not(.dark) .developer-gradient {
-  background: linear-gradient(90deg, #141416 0%, var(--accent, #2563eb) 58%, var(--accent-soft, #6796f5) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
 }
 
 @media (prefers-reduced-motion: reduce) {
