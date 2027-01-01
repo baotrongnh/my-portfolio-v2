@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import Image from "next/image"
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react"
 import { useLocale, useTranslations } from "next-intl"
 import { ArrowUpRight, ChevronLeft, ChevronRight, List } from "lucide-react"
@@ -17,7 +16,6 @@ import { useActiveSection } from "@/components/layout/active-section-context"
 import {
   getCompanyInitials,
   getExperiences,
-  type LogoBackground,
   type ResolvedExperience,
 } from "@/lib/experience"
 import { cn } from "@/lib/utils"
@@ -30,21 +28,13 @@ const LOGO_SIZE_CLASSES = {
   lg: "h-12 w-12 sm:h-14 sm:w-14 rounded-xl text-sm sm:text-base",
 } as const
 
-const LOGO_BG_CLASSES: Record<LogoBackground, string> = {
-  light: "bg-white/95 border-white/25 text-neutral-900",
-  dark: "bg-[#1b1b21] border-white/12 text-foreground",
-  glass: "bg-white/[0.06] border-white/12 text-foreground",
-}
-
 function CompanyLogo({
   company,
   logo,
-  logoBg,
   size = "md",
 }: {
   company: string
   logo?: string
-  logoBg: LogoBackground
   size?: keyof typeof LOGO_SIZE_CLASSES
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
@@ -54,22 +44,19 @@ function CompanyLogo({
   return (
     <div
       className={cn(
-        "relative flex shrink-0 items-center justify-center overflow-hidden border",
+        "relative flex shrink-0 items-center justify-center overflow-hidden",
         LOGO_SIZE_CLASSES[size],
-        showImage
-          ? LOGO_BG_CLASSES[logoBg]
-          : "border-white/12 bg-[#1c1c22] text-foreground/90",
+        !showImage && "text-foreground/90",
       )}
     >
       {showImage && logo ? (
-        <Image
+        <img
           src={logo}
           alt={`${company} logo`}
-          fill
-          sizes={size === "lg" ? "56px" : "40px"}
-          unoptimized
+          width={56}
+          height={56}
           onError={() => setFailedSrc(logo)}
-          className="object-contain p-1.5"
+          className="h-full w-full object-cover object-center"
         />
       ) : (
         <span className="font-medium tracking-wide select-none">{initials}</span>
@@ -231,7 +218,7 @@ export default function ExperienceSection() {
           {/* Interactive Split Layout */}
           <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-8">
             {/* Mobile Company Strip */}
-            <div className="panel-scroll -mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1 lg:hidden">
+            <div className="panel-scroll -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 lg:hidden">
               {experiences.map((item, index) => {
                 const isActive = index === safeIndex
                 return (
@@ -244,7 +231,7 @@ export default function ExperienceSection() {
                     onClick={() => selectStep(index)}
                     aria-current={isActive ? "step" : undefined}
                     className={cn(
-                      "flex min-w-[185px] max-w-[220px] shrink-0 snap-start items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors",
+                      "flex w-[calc(100vw-2.5rem)] max-w-[26rem] shrink-0 snap-start items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors",
                       isActive
                         ? "border-white/20 bg-card text-foreground"
                         : "border-white/[0.07] bg-transparent text-muted-foreground hover:bg-white/[0.03]",
@@ -253,15 +240,17 @@ export default function ExperienceSection() {
                     <CompanyLogo
                       company={item.company}
                       logo={item.logo}
-                      logoBg={item.logoBg}
                       size="sm"
                     />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xs font-medium text-foreground">
                         {item.company}
                       </p>
-                      <p className="truncate text-[11px] text-muted-foreground">
+                      <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
                         {item.role}
+                      </p>
+                      <p className="mt-0.5 truncate text-[10px] text-muted-foreground/75">
+                        {item.period}
                       </p>
                     </div>
                   </button>
@@ -304,7 +293,6 @@ export default function ExperienceSection() {
                         <CompanyLogo
                           company={item.company}
                           logo={item.logo}
-                          logoBg={item.logoBg}
                           size="md"
                         />
 
@@ -342,7 +330,7 @@ export default function ExperienceSection() {
             </div>
 
             {/* Right Detail Panel */}
-            <div className="studio-surface p-5 sm:p-6 lg:col-span-7 lg:p-7">
+            <div className="studio-surface h-[clamp(20rem,52dvh,27.5rem)] p-4 sm:h-[380px] sm:p-6 lg:col-span-7 lg:p-7">
               <AnimatePresence mode="popLayout" initial={false} custom={direction}>
                 <motion.article
                   key={activeExperience.id}
@@ -351,13 +339,12 @@ export default function ExperienceSection() {
                   initial="enter"
                   animate="center"
                   exit="exit"
-                  className="flex w-full flex-col"
+                  className="panel-scroll h-full w-full overflow-y-auto pr-1"
                 >
                   <div className="flex items-start gap-3.5 sm:gap-4">
                     <CompanyLogo
                       company={activeExperience.company}
                       logo={activeExperience.logo}
-                      logoBg={activeExperience.logoBg}
                       size="lg"
                     />
                     <div className="min-w-0 flex-1">
@@ -400,7 +387,7 @@ export default function ExperienceSection() {
                       <h4 className="mb-2 text-xs font-medium text-muted-foreground">
                         {t("responsibilities")}
                       </h4>
-                      <ul className="panel-scroll max-h-[110px] space-y-2 overflow-y-auto pr-1.5 sm:max-h-[165px]">
+                      <ul className="space-y-2">
                         {activeExperience.responsibilities.map((item, idx) => (
                           <li
                             key={`${activeExperience.id}-resp-${idx}`}
@@ -462,7 +449,6 @@ export default function ExperienceSection() {
                   <CompanyLogo
                     company={item.company}
                     logo={item.logo}
-                    logoBg={item.logoBg}
                     size="md"
                   />
                   <div className="min-w-0 flex-1">

@@ -41,7 +41,7 @@
 }
 
 :root {
-  --radius: 0.75rem;
+  --radius: 0.875rem;
   --ease-ui: cubic-bezier(0.16, 1, 0.3, 1);
   --background: #f5f4f0;
   --foreground: #141416;
@@ -134,8 +134,8 @@
   max-width: 72rem;
   margin-inline: auto;
   padding-inline: clamp(1rem, 3vw, 2rem);
-  padding-top: clamp(3.25rem, 6vh, 4.5rem);
-  padding-bottom: clamp(4.75rem, 10vh, 6rem);
+  padding-top: clamp(3.5rem, 6vh, 4.5rem);
+  padding-bottom: clamp(5rem, 10vh, 6rem);
 }
 
 /* ─── Studio Surfaces ────────────────────────────────────── */
@@ -148,7 +148,7 @@
 .studio-surface-interactive {
   background-color: var(--card);
   border: 1px solid var(--border);
-  border-radius: 1rem;
+  border-radius: 0.875rem;
   transition:
     background-color 180ms var(--ease-ui),
     border-color 180ms var(--ease-ui);
@@ -156,7 +156,7 @@
 
 .studio-surface-interactive:hover {
   background-color: #19191f;
-  border-color: rgba(242, 241, 237, 0.18);
+  border-color: rgba(242, 241, 237, 0.14);
 }
 
 /* ─── Subtle Scrollbar for Bounded Panels & Modals ───────── */
@@ -182,6 +182,16 @@
 
 .panel-scroll::-webkit-scrollbar-thumb:hover {
   background: rgba(242, 241, 237, 0.34);
+}
+
+.project-image {
+  image-rendering: -webkit-optimize-contrast;
+  transform: translateZ(0);
+}
+
+.avatar-image {
+  image-rendering: -webkit-optimize-contrast;
+  transform: translateZ(0);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -2,13 +2,11 @@ import experienceData from "@/data/experience.json"
 
 export type LocalizedText = string | Record<string, string | undefined>
 export type LocalizedList = string[] | Record<string, string[] | undefined>
-export type LogoBackground = "light" | "dark" | "glass"
 
 export interface ExperienceJsonItem {
   id?: string
   company: string
   logo?: string
-  logoBg?: LogoBackground
   companyUrl?: string
   current?: boolean
   location?: LocalizedText
@@ -25,7 +23,6 @@ export interface ResolvedExperience {
   id: string
   company: string
   logo?: string
-  logoBg: LogoBackground
   companyUrl?: string
   current: boolean
   location?: string
@@ -92,7 +89,6 @@ export function getExperiences(locale: string): ResolvedExperience[] {
     id: item.id?.trim() || `${item.company.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${index}`,
     company: item.company,
     logo: item.logo?.trim() || undefined,
-    logoBg: item.logoBg ?? "light",
     companyUrl: item.companyUrl?.trim() || undefined,
     current: Boolean(item.current),
     location: resolveLocalizedText(item.location, locale) || undefined,

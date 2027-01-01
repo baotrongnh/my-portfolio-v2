@@ -14,12 +14,7 @@
   "AboutSection": {
     "eyebrow": "About me",
     "titlePrefix": "I'm",
-    "titleName": "Nguyen Huynh Bao Trong",
-    "titleSuffix": "a Full-stack Developer",
-    "bio": "FPT University Software Engineering graduate with full-stack experience in ReactJS, Next.js, Node.js, and NestJS. I build responsive interfaces and reliable backend services, with hands-on work in APIs, databases, and IoT.",
-    "downloadCv": "Download CV",
-    "imageAlt": "Nguyen Huynh Bao Trong - Full-stack Developer",
-    "location": "Ho Chi Minh City, Vietnam"
+    "downloadCv": "Download CV"
   },
   "ExperienceSection": {
     "eyebrow": "Work Experience",
@@ -37,45 +32,6 @@
     "visitCompany": "Visit website",
     "stepHint": "Use arrows or click a chapter"
   },
-  "SkillSection": {
-    "title": "Skills &",
-    "titleHighlight": "Expertise",
-    "description": "Key technologies and workflows I use to design, build, and ship full-stack digital products.",
-    "skills": {
-      "languages": {
-        "category": "Programming Languages",
-        "items": ["JavaScript", "TypeScript", "Java", "C/C++"]
-      },
-      "frontend": {
-        "category": "Frontend Development",
-        "items": ["ReactJS", "Next.js", "React Native", "VueJS", "NuxtJS", "HTML5", "CSS3", "Tailwind CSS"]
-      },
-      "styling": {
-        "category": "UI Libraries & Styling",
-        "items": ["shadcn/ui", "Ant Design", "Mantine UI", "Bootstrap"]
-      },
-      "backend": {
-        "category": "Backend Development",
-        "items": ["Node.js", "NestJS", "ExpressJS", "RESTful API Development"]
-      },
-      "databases": {
-        "category": "Databases & Caching",
-        "items": ["PostgreSQL", "MySQL", "MongoDB", "Redis"]
-      },
-      "state": {
-        "category": "State Management",
-        "items": ["Zustand", "Redux"]
-      },
-      "ai": {
-        "category": "AI & Development Tools",
-        "items": ["Cursor", "GitHub Copilot", "Antigravity", "Prompt Engineering", "AI-assisted Development"]
-      },
-      "tools": {
-        "category": "Other Tools & Technologies",
-        "items": ["Git", "GitHub", "Postman", "Docker", "Figma", "Arduino / IoT"]
-      }
-    }
-  },
   "ProjectSection": {
     "title": "Featured",
     "titleHighlight": "Projects",
@@ -88,59 +44,7 @@
     "allProjectsDescription": "Explore each project, its role, technologies, and project link.",
     "viewProject": "View project details",
     "backToProjects": "Back to all projects",
-    "technologies": "Technologies",
-    "projects": {
-      "homeiq": {
-        "title": "HomeIQ",
-        "role": "Team Leader & Full-stack Developer",
-        "duration": "January 2026 – April 2026",
-        "description": "A smart serviced apartment management platform that integrates IoT device control through a mobile application.",
-        "technologies": ["Next.js", "NestJS", "PostgreSQL", "Redis", "React Native", "Arduino"],
-        "gradient": "from-violet-500/20 to-blue-500/20",
-        "link": "https://homeiq-gamma.vercel.app",
-        "github": ""
-      },
-      "lensor": {
-        "title": "Lensor",
-        "role": "Full-stack Developer",
-        "duration": "August 2025 – November 2025",
-        "description": "A photography-focused social platform and digital marketplace where photographers can share content and buy or sell digital photo presets.",
-        "technologies": ["Next.js", "NestJS", "MongoDB", "Redis", "Zustand"],
-        "gradient": "from-emerald-500/20 to-teal-500/20",
-        "link": "https://lensor-frontend.vercel.app",
-        "github": ""
-      },
-      "phu-cuong-logistics": {
-        "title": "Phu Cuong Logistics",
-        "role": "Full-stack Developer",
-        "duration": "June 2026 – July 2026",
-        "description": "A responsive B2B website showcasing agricultural products, export services, and international logistics capabilities.",
-        "technologies": ["Next.js", "Tailwind CSS", "NestJS", "MySQL"],
-        "gradient": "from-orange-500/20 to-red-500/20",
-        "link": "https://phucuonglogistic.com",
-        "github": ""
-      },
-      "fpt-mentor": {
-        "title": "FPT Mentor",
-        "role": "Team Leader & Front-end Developer",
-        "duration": "January 2024 – March 2024",
-        "description": "A student mentoring and appointment scheduling platform developed for FPT University.",
-        "technologies": ["Next.js", "ExpressJS", "MySQL", "Zustand"],
-        "gradient": "from-cyan-500/20 to-sky-500/20",
-        "link": "",
-        "github": "https://github.com/baotrongnh/swp-mentor-booking-client"
-      },
-      "ours": {
-        "title": "Ours",
-        "role": "Full-stack Developer",
-        "duration": "September 2026 – October 2026",
-        "description": "A personalized web application for couples to manage shared memories, plan activities, and exchange private digital letters.",
-        "technologies": ["Next.js", "Tailwind CSS"],
-        "gradient": "from-pink-500/20 to-purple-500/20",
-        "link": "https://us-mocha-iota.vercel.app",
-        "github": ""
-      }
-    }
+    "technologies": "Technologies"
   },
   "ContactSection": {
     "titlePrefix": "Let's",

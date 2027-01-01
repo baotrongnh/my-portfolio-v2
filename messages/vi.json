@@ -3,7 +3,7 @@
     "title": "Xin chào thế giới!",
     "myName": "Bảo Trọng",
     "hi": "Xin chào",
-    "i'm": "Tôi là",
+    "i'm": "Mình là",
     "role": "Full-stack Developer",
     "description": "Tốt nghiệp Kỹ thuật phần mềm tại FPT University với kinh nghiệm thực tế trong phát triển web full-stack bằng ReactJS, Next.js, Node.js và NestJS.",
     "hireMe": "Khám phá thêm",
@@ -12,14 +12,9 @@
     "languages": "Ngôn ngữ"
   },
   "AboutSection": {
-    "eyebrow": "Về tôi",
-    "titlePrefix": "Tôi là",
-    "titleName": "Nguyễn Huỳnh Bảo Trọng",
-    "titleSuffix": "một Full-stack Developer",
-    "bio": "Tốt nghiệp Kỹ thuật phần mềm tại FPT University, có kinh nghiệm full-stack với ReactJS, Next.js, Node.js và NestJS. Tôi xây dựng giao diện responsive, backend đáng tin cậy và từng làm việc với API, database cùng IoT.",
-    "downloadCv": "Tải CV",
-    "imageAlt": "Nguyễn Huỳnh Bảo Trọng - Full-stack Developer",
-    "location": "Thành phố Hồ Chí Minh, Việt Nam"
+    "eyebrow": "Về mình",
+    "titlePrefix": "Mình là",
+    "downloadCv": "Tải CV"
   },
   "ExperienceSection": {
     "eyebrow": "Kinh nghiệm làm việc",
@@ -37,45 +32,6 @@
     "visitCompany": "Trang web",
     "stepHint": "Nhấn mũi tên hoặc chọn từng cột mốc"
   },
-  "SkillSection": {
-    "title": "Kỹ năng &",
-    "titleHighlight": "Chuyên môn",
-    "description": "Các công nghệ và quy trình tôi sử dụng để thiết kế, xây dựng và triển khai sản phẩm số full-stack.",
-    "skills": {
-      "languages": {
-        "category": "Ngôn ngữ lập trình",
-        "items": ["JavaScript", "TypeScript", "Java", "C/C++"]
-      },
-      "frontend": {
-        "category": "Phát triển Frontend",
-        "items": ["ReactJS", "Next.js", "React Native", "VueJS", "NuxtJS", "HTML5", "CSS3", "Tailwind CSS"]
-      },
-      "styling": {
-        "category": "UI Libraries & Styling",
-        "items": ["shadcn/ui", "Ant Design", "Mantine UI", "Bootstrap"]
-      },
-      "backend": {
-        "category": "Phát triển Backend",
-        "items": ["Node.js", "NestJS", "ExpressJS", "RESTful API Development"]
-      },
-      "databases": {
-        "category": "Cơ sở dữ liệu & Caching",
-        "items": ["PostgreSQL", "MySQL", "MongoDB", "Redis"]
-      },
-      "state": {
-        "category": "Quản lý trạng thái",
-        "items": ["Zustand", "Redux"]
-      },
-      "ai": {
-        "category": "AI & Công cụ phát triển",
-        "items": ["Cursor", "GitHub Copilot", "Antigravity", "Prompt Engineering", "AI-assisted Development"]
-      },
-      "tools": {
-        "category": "Công cụ & Công nghệ khác",
-        "items": ["Git", "GitHub", "Postman", "Docker", "Figma", "Arduino / IoT"]
-      }
-    }
-  },
   "ProjectSection": {
     "title": "Dự án",
     "titleHighlight": "Nổi bật",
@@ -88,59 +44,7 @@
     "allProjectsDescription": "Xem chi tiết từng dự án, vai trò, công nghệ sử dụng và liên kết.",
     "viewProject": "Xem chi tiết dự án",
     "backToProjects": "Quay lại tất cả dự án",
-    "technologies": "Công nghệ",
-    "projects": {
-      "homeiq": {
-        "title": "HomeIQ",
-        "role": "Team Leader & Full-stack Developer",
-        "duration": "Tháng 1/2026 – Tháng 4/2026",
-        "description": "Nền tảng quản lý căn hộ dịch vụ thông minh tích hợp điều khiển thiết bị IoT thông qua ứng dụng di động.",
-        "technologies": ["Next.js", "NestJS", "PostgreSQL", "Redis", "React Native", "Arduino"],
-        "gradient": "from-violet-500/20 to-blue-500/20",
-        "link": "https://homeiq-gamma.vercel.app",
-        "github": ""
-      },
-      "lensor": {
-        "title": "Lensor",
-        "role": "Full-stack Developer",
-        "duration": "Tháng 8/2025 – Tháng 11/2025",
-        "description": "Nền tảng mạng xã hội theo chủ đề nhiếp ảnh và marketplace kỹ thuật số nơi người chụp ảnh có thể chia sẻ nội dung và mua/bán preset ảnh kỹ thuật số.",
-        "technologies": ["Next.js", "NestJS", "MongoDB", "Redis", "Zustand"],
-        "gradient": "from-emerald-500/20 to-teal-500/20",
-        "link": "https://lensor-frontend.vercel.app",
-        "github": ""
-      },
-      "phu-cuong-logistics": {
-        "title": "Phu Cuong Logistics",
-        "role": "Full-stack Developer",
-        "duration": "Tháng 6/2026 – Tháng 7/2026",
-        "description": "Website B2B responsive giới thiệu sản phẩm nông nghiệp, dịch vụ xuất khẩu và năng lực logistics quốc tế.",
-        "technologies": ["Next.js", "Tailwind CSS", "NestJS", "MySQL"],
-        "gradient": "from-orange-500/20 to-red-500/20",
-        "link": "https://phucuonglogistic.com",
-        "github": ""
-      },
-      "fpt-mentor": {
-        "title": "FPT Mentor",
-        "role": "Team Leader & Front-end Developer",
-        "duration": "Tháng 1/2024 – Tháng 3/2024",
-        "description": "Nền tảng hướng dẫn sinh viên và đặt lịch hẹn được phát triển cho FPT University.",
-        "technologies": ["Next.js", "ExpressJS", "MySQL", "Zustand"],
-        "gradient": "from-cyan-500/20 to-sky-500/20",
-        "link": "",
-        "github": "https://github.com/baotrongnh/swp-mentor-booking-client"
-      },
-      "ours": {
-        "title": "Ours",
-        "role": "Full-stack Developer",
-        "duration": "Tháng 9/2026 – Tháng 10/2026",
-        "description": "Ứng dụng web cá nhân hóa cho các cặp đôi để quản lý ký ức chung, lên kế hoạch hoạt động và trao đổi thư kỹ thuật số riêng tư.",
-        "technologies": ["Next.js", "Tailwind CSS"],
-        "gradient": "from-pink-500/20 to-purple-500/20",
-        "link": "https://us-mocha-iota.vercel.app",
-        "github": ""
-      }
-    }
+    "technologies": "Công nghệ"
   },
   "ContactSection": {
     "titlePrefix": "Hãy",

@@ -1,10 +1,9 @@
 "use client"
 
-import Image from "next/image"
-import { useRef, useState } from "react"
+import { useRef, useState, type Ref } from "react"
 import { ExternalLink, Github } from "lucide-react"
 import { motion, useInView, useReducedMotion } from "motion/react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -14,48 +13,33 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
+import { getProjects, type Project } from "@/lib/projects"
 
 const EASE_UI = [0.16, 1, 0.3, 1] as const
-
-type Project = {
-  key: string
-  title: string
-  role: string
-  duration: string
-  description: string
-  technologies: string[]
-  link?: string
-  github?: string
-  thumbnail: string
-}
-
 type ProjectDialogView =
   | { type: "overview" }
   | { type: "project"; project: Project }
   | null
-
-const projectThumbnails: Record<string, string> = {
-  homeiq: "/images/homeiq-project-thumb.png",
-  lensor: "/images/lensor-project-thumb.png",
-  "phu-cuong-logistics": "/images/phucuong-project-thumb.png",
-}
 
 function ProjectCard({
   project,
   viewProjectLabel,
   onSelect,
   className,
+  ref,
 }: {
   project: Project
   viewProjectLabel: string
   onSelect: (project: Project) => void
   className?: string
+  ref?: Ref<HTMLElement>
 }) {
   const visibleTechnologies = project.technologies.slice(0, 3)
   const additionalCount = project.technologies.length - visibleTechnologies.length
 
   return (
     <article
+      ref={ref}
       className={cn(
         "studio-surface-interactive group relative flex h-full flex-col overflow-hidden",
         className,
@@ -68,29 +52,56 @@ function ProjectCard({
         onClick={() => onSelect(project)}
       />
 
-      <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-white/[0.08] bg-[#1a1a20]">
-        <Image
+      <div
+        className={cn(
+          "relative aspect-[16/7] w-full overflow-hidden border-b border-white/[0.08] bg-[#151519]",
+        )}
+      >
+        <img
           src={project.thumbnail}
           alt={`${project.title} project`}
-          fill
-          sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 32vw"
-          className="object-cover object-center transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+          width={1892}
+          height={861}
+          decoding="sync"
+          className="project-image h-full w-full object-contain object-center"
         />
       </div>
 
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
+      <div
+        className={cn(
+          "pointer-events-none flex flex-1 flex-col p-4 sm:p-5",
+        )}
+      >
         <div className="flex items-baseline justify-between gap-2">
-          <h3 className="truncate text-base font-medium text-foreground transition-colors group-hover:text-accent sm:text-lg">
+          <h3
+            className={cn(
+              "truncate text-base font-medium text-foreground transition-colors group-hover:text-accent sm:text-lg",
+            )}
+          >
             {project.title}
           </h3>
-          <span className="shrink-0 text-[11px] text-muted-foreground">
+          <span
+            className={cn(
+              "shrink-0 text-[11px] text-muted-foreground",
+            )}
+          >
             {project.duration}
           </span>
         </div>
 
-        <p className="mt-0.5 truncate text-xs text-muted-foreground">{project.role}</p>
+        <p
+          className={cn(
+            "mt-0.5 truncate text-xs text-muted-foreground",
+          )}
+        >
+          {project.role}
+        </p>
 
-        <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-foreground/80 sm:text-sm">
+        <p
+          className={cn(
+            "mt-2.5 line-clamp-2 text-xs leading-relaxed text-foreground/80 sm:text-sm",
+          )}
+        >
           {project.description}
         </p>
 
@@ -98,7 +109,9 @@ function ProjectCard({
           {visibleTechnologies.map((technology) => (
             <span
               key={`${project.key}-${technology}`}
-              className="rounded-md border border-white/[0.08] bg-white/[0.025] px-2 py-0.5 text-[11px] text-foreground/80"
+              className={cn(
+                "rounded-md border border-white/[0.08] bg-white/[0.025] px-2 py-0.5 text-[11px] text-foreground/80",
+              )}
             >
               {technology}
             </span>
@@ -116,20 +129,49 @@ function ProjectCard({
 
 export default function ProjectSection() {
   const t = useTranslations("ProjectSection")
+  const locale = useLocale()
   const ref = useRef<HTMLDivElement>(null)
   const [dialogView, setDialogView] = useState<ProjectDialogView>(null)
+  const [mobileActiveIndex, setMobileActiveIndex] = useState(0)
+  const mobileCarouselRef = useRef<HTMLDivElement>(null)
+  const mobileCardRefs = useRef<(HTMLElement | null)[]>([])
   const isInView = useInView(ref, { once: true, amount: 0.2 })
   const prefersReducedMotion = useReducedMotion()
 
-  const rawProjects = t.raw("projects") as Record<
-    string,
-    Omit<Project, "key" | "thumbnail">
-  >
-  const projects: Project[] = Object.entries(rawProjects).map(([key, value]) => ({
-    key,
-    ...value,
-    thumbnail: projectThumbnails[key] ?? "/images/blank-project-thumb.png",
-  }))
+  const projects = getProjects(locale)
+
+  const visibleProjects = projects.slice(0, 3)
+
+  const updateMobileActiveIndex = () => {
+    const carousel = mobileCarouselRef.current
+    if (!carousel) return
+
+    const carouselLeft = carousel.getBoundingClientRect().left
+    let closestIndex = 0
+    let closestDistance = Number.POSITIVE_INFINITY
+
+    mobileCardRefs.current.forEach((card, index) => {
+      if (!card) return
+      const distance = Math.abs(card.getBoundingClientRect().left - carouselLeft)
+      if (distance < closestDistance) {
+        closestDistance = distance
+        closestIndex = index
+      }
+    })
+
+    setMobileActiveIndex(closestIndex)
+  }
+
+  const scrollMobileToIndex = (index: number) => {
+    const carousel = mobileCarouselRef.current
+    const card = mobileCardRefs.current[index]
+    if (!carousel || !card) return
+
+    carousel.scrollTo({
+      left: card.offsetLeft - carousel.offsetLeft,
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+    })
+  }
 
   return (
     <section id="project" className="snap-section">
@@ -164,15 +206,23 @@ export default function ProjectSection() {
             )}
           </div>
 
-          <div className="panel-scroll -mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 lg:gap-5">
-            {projects.slice(0, 3).map((project, index) => (
+          <div
+            ref={mobileCarouselRef}
+            onScroll={updateMobileActiveIndex}
+            className="panel-scroll -mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2 max-[767px]:-mx-1 max-[767px]:flex max-[767px]:snap-x max-[767px]:snap-mandatory max-[767px]:gap-4 max-[767px]:overflow-x-auto max-[767px]:px-1 max-[767px]:pb-2 min-[768px]:mx-0 min-[768px]:grid min-[768px]:grid-cols-2 min-[768px]:overflow-visible min-[768px]:px-0 min-[768px]:pb-0 lg:h-[360px] lg:grid-cols-3 lg:gap-5"
+          >
+            {visibleProjects.map((project, index) => (
               <ProjectCard
                 key={project.key}
                 project={project}
                 viewProjectLabel={t("viewProject")}
+                ref={(card) => {
+                  mobileCardRefs.current[index] = card
+                }}
                 className={cn(
-                  "min-w-[82%] shrink-0 snap-start sm:min-w-0 sm:shrink",
-                  index === 2 && "sm:hidden lg:flex",
+                  "h-[360px] max-[767px]:w-[calc(100vw-2.5rem)] max-[767px]:max-w-[26rem] max-[767px]:shrink-0 max-[767px]:snap-start min-[768px]:min-w-0 min-[768px]:shrink",
+                  index === 2 && "max-[767px]:flex lg:flex",
+                  index === 2 && "min-[768px]:col-span-2 min-[768px]:mx-auto min-[768px]:w-1/2 lg:col-span-1 lg:w-full",
                 )}
                 onSelect={(selectedProject) =>
                   setDialogView({ type: "project", project: selectedProject })
@@ -180,6 +230,26 @@ export default function ProjectSection() {
               />
             ))}
           </div>
+
+          {visibleProjects.length > 1 && (
+            <div className="mt-2 flex items-center justify-center gap-2 max-[767px]:flex min-[768px]:hidden" aria-label={t("viewProject")}>
+              {visibleProjects.map((project, index) => (
+                <button
+                  key={project.key}
+                  type="button"
+                  onClick={() => scrollMobileToIndex(index)}
+                  className={cn(
+                    "h-2 rounded-full transition-[width,background-color] duration-200",
+                    index === mobileActiveIndex
+                      ? "w-5 bg-foreground"
+                      : "w-2 bg-foreground/25 hover:bg-foreground/45",
+                  )}
+                  aria-label={`${t("viewProject")}: ${project.title}`}
+                  aria-current={index === mobileActiveIndex ? "true" : undefined}
+                />
+              ))}
+            </div>
+          )}
         </motion.div>
       </div>
 
@@ -222,12 +292,13 @@ export default function ProjectSection() {
                 </DialogDescription>
               </DialogHeader>
               <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-white/10 bg-[#1a1a20]">
-                <Image
+                <img
                   src={dialogView.project.thumbnail}
                   alt={`${dialogView.project.title} project`}
-                  fill
-                  sizes="(max-width: 639px) 90vw, 800px"
-                  className="object-cover object-center"
+                  width={800}
+                  height={450}
+                  decoding="sync"
+                  className="project-image h-full w-full object-contain object-center"
                 />
               </div>
               <p className="text-sm leading-relaxed text-foreground/85">
