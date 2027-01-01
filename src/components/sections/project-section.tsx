@@ -20,7 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { useActiveSection } from "@/components/layout/active-section-context"
+import { useActiveSection } from "@/components/providers/active-section-provider"
 import { cn } from "@/lib/utils"
 import { getProjects, type Project } from "@/lib/projects"
 

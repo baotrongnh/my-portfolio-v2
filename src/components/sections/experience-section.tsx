@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { useActiveSection } from "@/components/layout/active-section-context"
+import { useActiveSection } from "@/components/providers/active-section-provider"
 import {
   getCompanyInitials,
   getExperiences,

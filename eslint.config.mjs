@@ -8,6 +8,7 @@ const eslintConfig = [
   globalIgnores([
     'node_modules/**',
     '.next/**',
+    '.agents/**',
     'out/**',
     'build/**',
     'next-env.d.ts',

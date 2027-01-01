@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useEffect, useLayoutEffect, useRef } from "react"
-import { SECTION_IDS, type SectionId, useActiveSection } from "./active-section-context"
+import { SECTION_IDS, type SectionId, useActiveSection } from "@/components/providers/active-section-provider"
 
 interface ScrollContainerProps {
   children: React.ReactNode
