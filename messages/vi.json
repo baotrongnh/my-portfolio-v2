@@ -9,7 +9,50 @@
     "hireMe": "Khám phá thêm",
     "github": "GitHub",
     "scroll": "Cuộn",
-    "languages": "Ngôn ngữ"
+    "languages": "Ngôn ngữ",
+    "modes": {
+      "tech": "Tech",
+      "music": "Âm nhạc",
+      "photo": "Nhiếp ảnh",
+      "switchHint": "Đổi chế độ hiển thị"
+    },
+    "personas": {
+      "laptop": {
+        "titlePrefix": "Full-stack",
+        "titleHighlight": "Developer",
+        "description": "Tốt nghiệp Kỹ thuật phần mềm tại FPT University với kinh nghiệm thực tế trong phát triển web full-stack bằng ReactJS, Next.js, Node.js và NestJS."
+      },
+      "audit": {
+        "titlePrefix": "IT",
+        "titleHighlight": "Auditor",
+        "description": "Đánh giá kiểm soát hệ thống công nghệ thông tin (ITGC), quy trình ERP, quản trị rủi ro và đảm bảo tính toàn vẹn dữ liệu doanh nghiệp."
+      },
+      "piano": {
+        "titlePrefix": "Sở thích",
+        "titleHighlight": "Piano",
+        "description": "Mình có sở thích chơi piano — thả lỏng cùng những giai điệu nhẹ nhàng để tìm lại cân bằng và nguồn cảm hứng sáng tạo."
+      },
+      "guitar": {
+        "titlePrefix": "Sở thích",
+        "titleHighlight": "Guitar",
+        "description": "Mình có sở thích chơi guitar acoustic, gảy những hợp âm mộc mạc và đệm hát vào những lúc thư giãn."
+      },
+      "flute": {
+        "titlePrefix": "Sở thích",
+        "titleHighlight": "Sáo trúc",
+        "description": "Mình có sở thích thổi sáo — yêu chất âm mộc mạc, bay bổng và sự tĩnh tại trong từng giai điệu."
+      },
+      "violin": {
+        "titlePrefix": "Sở thích",
+        "titleHighlight": "Violin",
+        "description": "Mình có sở thích tập luyện violin, khám phá chiều sâu và cảm xúc tinh tế từ âm sắc cổ điển của 4 dây đàn."
+      },
+      "camera": {
+        "titlePrefix": "Sở thích",
+        "titleHighlight": "Nhiếp ảnh",
+        "description": "Mình có sở thích chụp ảnh — ghi lại ánh sáng, nhịp sống thường ngày và thử nghiệm các sắc màu thị giác qua từng khung hình."
+      }
+    }
   },
   "AboutSection": {
     "eyebrow": "Về mình",

@@ -34,7 +34,7 @@ const DOCK_ITEMS: { titleKey: string; icon: React.ReactNode; target: SectionId }
 
 export function Dock() {
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-3 z-[90] flex justify-center">
+    <div className="pointer-events-none fixed inset-x-0 bottom-2 z-[90] flex justify-center">
       <div className="pointer-events-auto">
         <FloatingDockDesktop />
         <FloatingDockMobile />
@@ -127,7 +127,9 @@ function FloatingDockMobile() {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="relative z-50 flex h-11 w-11 items-center justify-center rounded-full border border-white/12 bg-[#16161b]/90 text-foreground backdrop-blur-xl transition-transform active:scale-95"
+        className={cn(
+          "mobile-dock-button relative z-50 flex h-12 w-12 items-center justify-center rounded-full border border-white/10 text-foreground backdrop-blur-xl transition-transform active:scale-95",
+        )}
         aria-label={t("toggleNavigation")}
         aria-expanded={open}
       >

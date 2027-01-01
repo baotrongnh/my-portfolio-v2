@@ -94,7 +94,7 @@ export function BackgroundMusic() {
         className={cn(
           "fixed top-5 left-5 z-[100] flex items-center justify-center",
           "w-11 h-11 rounded-full",
-          "bg-white/5 backdrop-blur-xl border border-white/10",
+          "bg-[#141418]/92 backdrop-blur-xl border border-white/10",
           "hover:bg-white/10 hover:border-white/20",
           "transition-all duration-300 ease-out",
           "group cursor-pointer"

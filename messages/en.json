@@ -9,7 +9,50 @@
     "hireMe": "Explore more",
     "github": "GitHub",
     "scroll": "Scroll",
-    "languages": "Languages"
+    "languages": "Languages",
+    "modes": {
+      "tech": "Tech",
+      "music": "Music",
+      "photo": "Photo",
+      "switchHint": "Switch portfolio mode"
+    },
+    "personas": {
+      "laptop": {
+        "titlePrefix": "Full-stack",
+        "titleHighlight": "Developer",
+        "description": "Software Engineering graduate from FPT University with hands-on experience in full-stack web development using ReactJS, Next.js, Node.js, and NestJS."
+      },
+      "audit": {
+        "titlePrefix": "IT",
+        "titleHighlight": "Auditor",
+        "description": "Evaluating IT general controls (ITGC), ERP workflows, access governance, and system integrity to keep enterprise operations reliable."
+      },
+      "piano": {
+        "titlePrefix": "Piano",
+        "titleHighlight": "Hobby",
+        "description": "Playing piano is one of my hobbies — unwinding with quiet melodies to recharge focus and creative rhythm."
+      },
+      "guitar": {
+        "titlePrefix": "Guitar",
+        "titleHighlight": "Hobby",
+        "description": "Playing acoustic guitar is one of my hobbies — strumming warm chords and relaxed melodies whenever I step away from code."
+      },
+      "flute": {
+        "titlePrefix": "Flute",
+        "titleHighlight": "Hobby",
+        "description": "Playing the flute is one of my hobbies — drawn to its clear, airy tone and the calm focus behind every breath."
+      },
+      "violin": {
+        "titlePrefix": "Violin",
+        "titleHighlight": "Hobby",
+        "description": "Practicing the violin is one of my hobbies — exploring the expressive warmth and classic resonance of four acoustic strings."
+      },
+      "camera": {
+        "titlePrefix": "Photography",
+        "titleHighlight": "Hobby",
+        "description": "Photography is one of my hobbies — framing everyday light, candid street moments, and crafting color tones behind the lens."
+      }
+    }
   },
   "AboutSection": {
     "eyebrow": "About me",

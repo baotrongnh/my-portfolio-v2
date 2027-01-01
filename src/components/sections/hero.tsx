@@ -1,108 +1,207 @@
 "use client"
 
-import { useTranslations } from "next-intl"
-import { ArrowDown } from "lucide-react"
-import { motion, useReducedMotion } from "motion/react"
+import { useLocale, useTranslations } from "next-intl"
+import { ArrowDown, Facebook, Github, Linkedin, Mail } from "lucide-react"
+import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { Button } from "@/components/ui/button"
-import { LinkPreview } from "@/components/ui/link-preview"
+import { HeroStudio3D } from "@/components/ui/hero-studio-3d"
 import { useActiveSection } from "@/components/layout/active-section-context"
+import { MODE_ACCENT_HEX, useHeroMode } from "@/components/layout/hero-mode-context"
+import { getProfile } from "@/lib/profile"
 
 const EASE_UI = [0.16, 1, 0.3, 1] as const
 
 export default function Hero() {
   const t = useTranslations("HomePage")
-  const { scrollToSection } = useActiveSection()
+  const aboutT = useTranslations("AboutSection")
+  const locale = useLocale()
+  const profile = getProfile(locale)
+  const { activeSection, scrollToSection } = useActiveSection()
+  const { mode, activeModel } = useHeroMode()
   const prefersReducedMotion = useReducedMotion()
 
+  const titlePrefix = t(`personas.${activeModel}.titlePrefix`)
+  const titleHighlight = t(`personas.${activeModel}.titleHighlight`)
+  const personaDescription = t(`personas.${activeModel}.description`)
+  const modeGlowRgba = MODE_ACCENT_HEX[mode].glowRgba
+
   return (
-    <section id="hero" className="snap-section">
-      <div className="section-inner flex h-full flex-col justify-between">
-        <div className="my-auto grid items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,.85fr)] lg:gap-16">
-          <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, ease: EASE_UI }}
-          >
-            <div className="mb-5 flex items-center gap-3 text-xs font-medium text-muted-foreground">
-              <span className="h-px w-8 bg-accent" />
-              <span>NHBT / 01</span>
-            </div>
+    <section id="hero" className="snap-section viewport-fit-section hero-section">
+      <div className="hero-grid" aria-hidden="true" />
+      <div className="hero-glow hero-glow-one" aria-hidden="true" />
+      <div className="hero-glow hero-glow-two" aria-hidden="true" />
 
-            <p className="text-base font-medium text-muted-foreground sm:text-lg">
-              {t("hi")}, {t("i'm")}{" "}
-              <span className="text-foreground">{t("myName")}</span>
-            </p>
+      {/* Smooth Radial Color-Wash Wave when switching Major Mode (Tech / Music / Photo) */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={`wash-${mode}`}
+          aria-hidden="true"
+          initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0.72, scale: 0.72 }}
+          animate={{ opacity: 0, scale: 1.45 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: prefersReducedMotion ? 0.01 : 0.85, ease: EASE_UI }}
+          className="pointer-events-none absolute inset-0 -z-10 flex items-center justify-center"
+        >
+          <div
+            className="h-[68vh] w-[68vh] rounded-full blur-3xl"
+            style={{
+              background: `radial-gradient(circle, ${modeGlowRgba} 0%, transparent 70%)`,
+            }}
+          />
+        </motion.div>
+      </AnimatePresence>
 
-            <h1 className="mt-3 max-w-[12ch] text-4xl font-semibold tracking-[-0.035em] leading-[1.03] text-foreground sm:text-6xl lg:text-[4.5rem]">
-              {t("role")}
-            </h1>
+      <div className="section-inner">
+        <div className="flex h-full max-h-[660px] min-h-0 w-full flex-col justify-between md:max-h-[760px] lg:max-h-[640px]">
+          <div className="flex min-h-0 flex-1 flex-col gap-3 md:gap-5 lg:grid lg:grid-cols-12 lg:items-center lg:gap-10">
+            {/* Interactive 3D Stage (Top on Mobile/Tablet, Right 6 cols on Desktop) */}
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.55, delay: prefersReducedMotion ? 0 : 0.08, ease: EASE_UI }}
+              className="order-1 min-h-[245px] w-full flex-1 lg:order-2 lg:col-span-6 lg:h-full lg:max-h-[540px]"
+            >
+              <HeroStudio3D
+                locale={locale}
+                isActiveSection={activeSection === "hero"}
+              />
+            </motion.div>
 
-            <p className="mt-5 max-w-[52ch] text-base leading-[1.6] text-muted-foreground sm:text-lg">
-              {t("description")}
-            </p>
-
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Button
-                size="lg"
-                onClick={() => scrollToSection("about")}
-                className="h-11 rounded-lg px-6 text-sm font-medium transition-transform active:scale-[0.98]"
+            {/* Dynamic Persona Copy & Actions (Bottom on Mobile/Tablet, Left 6 cols on Desktop) */}
+            <div className="order-2 shrink-0 lg:order-1 lg:col-span-6">
+              <motion.div
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: prefersReducedMotion ? 0 : 0.1, ease: EASE_UI }}
+                className="mb-3 hidden items-center gap-3 text-xs font-medium text-muted-foreground lg:mb-5 lg:flex"
               >
-                {t("hireMe")}
-              </Button>
+                <span className="h-px w-8 bg-accent transition-colors duration-500" />
+                <span>NHBT</span>
+              </motion.div>
 
-              <LinkPreview url="https://github.com/baotrongnh" openInNewTab={true}>
+              <motion.p
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: prefersReducedMotion ? 0 : 0.16, ease: EASE_UI }}
+                className="text-sm font-medium text-muted-foreground sm:text-base lg:text-lg"
+              >
+                {t("hi")}, {t("i'm")}{" "}
+                <span className="text-foreground">{t("myName")}</span>
+              </motion.p>
+
+              {/* Smoothly Morphing Headline & Bio per active 3D model */}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={activeModel}
+                  initial={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, y: 10, filter: "blur(4px)" }
+                  }
+                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                  exit={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, y: -8, filter: "blur(4px)" }
+                  }
+                  transition={{ duration: prefersReducedMotion ? 0.12 : 0.26, ease: EASE_UI }}
+                >
+                  <h1 className="mt-1 text-[2rem] font-semibold tracking-[-0.035em] leading-[1.04] text-foreground sm:mt-2 sm:text-5xl lg:max-w-[13ch] lg:text-[4.25rem]">
+                    {titlePrefix}{" "}
+                    <span className="developer-gradient">{titleHighlight}</span>
+                  </h1>
+
+                  <p className="mt-2 max-w-[50ch] text-xs leading-[1.5] text-muted-foreground sm:mt-3 sm:text-base lg:mt-4 lg:text-[17px] lg:leading-[1.55]">
+                    {personaDescription}
+                  </p>
+                </motion.div>
+              </AnimatePresence>
+
+              <motion.div
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: prefersReducedMotion ? 0 : 0.34, ease: EASE_UI }}
+                className="mt-3.5 flex flex-wrap items-center gap-2.5 sm:mt-6 sm:gap-3 lg:mt-7"
+              >
+                <Button
+                  size="default"
+                  asChild
+                  className="h-9 rounded-lg px-4 text-xs font-medium transition-transform active:scale-[0.98] sm:h-11 sm:px-6 sm:text-sm"
+                >
+                  <a href={profile.cvPath} download="Resume_CV_NguyenHuynhBaoTrong.pdf">
+                    {aboutT("downloadCv")}
+                  </a>
+                </Button>
+
                 <Button
                   variant="outline"
-                  size="lg"
-                  className="h-11 rounded-lg border-white/15 bg-transparent px-6 text-sm font-medium text-foreground hover:bg-white/[0.06] active:scale-[0.98]"
+                  size="default"
+                  asChild
+                  className="h-9 rounded-lg border-white/15 bg-transparent px-4 text-xs font-medium text-foreground hover:bg-white/[0.06] active:scale-[0.98] sm:h-11 sm:px-6 sm:text-sm"
                 >
-                  {t("github")}
+                  <a href={profile.github} target="_blank" rel="noopener noreferrer">
+                    <Github className="h-4 w-4" strokeWidth={1.75} />
+                    {t("github")}
+                  </a>
                 </Button>
-              </LinkPreview>
-            </div>
-          </motion.div>
 
-          <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.55, delay: prefersReducedMotion ? 0 : 0.12, ease: EASE_UI }}
-            className="relative hidden h-[420px] lg:block"
-          >
-            <div className="absolute inset-y-8 left-8 right-0 overflow-hidden rounded-[1.25rem] border border-white/10 bg-card">
-              <img
-                src="/images/avatar-2.jpg"
-                alt="Nguyen Huynh Bao Trong"
-                width={4200}
-                height={2800}
-                decoding="sync"
-                fetchPriority="high"
-                className="avatar-image h-full w-full object-cover object-[50%_32%]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-              <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between text-white">
-                <div>
-                  <p className="text-xs text-white/65">Full-stack Developer</p>
-                  <p className="mt-1 text-sm font-medium">Nguyen Huynh Bao Trong</p>
-                </div>
-                <span className="h-2 w-2 rounded-full bg-accent" />
-              </div>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("about")}
+                  className="ml-auto inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground lg:hidden"
+                >
+                  <span>{t("scroll")}</span>
+                  <ArrowDown className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </button>
+              </motion.div>
+
+              <motion.div
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: prefersReducedMotion ? 0 : 0.4, ease: EASE_UI }}
+                className="mt-3 flex items-center gap-2.5 sm:mt-4 lg:mt-5"
+              >
+                <a
+                  href={`mailto:${profile.email}`}
+                  aria-label="Email"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-muted-foreground transition-colors hover:border-accent/50 hover:text-accent"
+                >
+                  <Mail className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={1.75} />
+                </a>
+                <a
+                  href={profile.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="LinkedIn"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-muted-foreground transition-colors hover:border-accent/50 hover:text-accent"
+                >
+                  <Linkedin className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={1.75} />
+                </a>
+                <a
+                  href={profile.messenger}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Facebook"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-muted-foreground transition-colors hover:border-accent/50 hover:text-accent"
+                >
+                  <Facebook className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={1.75} />
+                </a>
+              </motion.div>
             </div>
-            <div className="absolute left-0 top-0 h-24 w-px bg-accent" />
-            <div className="absolute left-0 top-0 h-px w-24 bg-accent" />
-            <p className="absolute -right-2 top-12 rotate-90 text-[10px] font-medium text-muted-foreground">
-              PORTFOLIO / 2027
-            </p>
-          </motion.div>
+          </div>
+
+          {/* Desktop subtle scroll cue */}
+          <div className="mt-4 hidden shrink-0 lg:flex">
+            <button
+              type="button"
+              onClick={() => scrollToSection("about")}
+              className="inline-flex w-fit items-center gap-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <span>{t("scroll")}</span>
+              <ArrowDown className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </button>
+          </div>
         </div>
-
-        <button
-          type="button"
-          onClick={() => scrollToSection("about")}
-          className="inline-flex w-fit items-center gap-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <span>{t("scroll")}</span>
-          <ArrowDown className="h-3.5 w-3.5" strokeWidth={1.75} />
-        </button>
       </div>
     </section>
   )

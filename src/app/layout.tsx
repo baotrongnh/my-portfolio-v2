@@ -1,6 +1,8 @@
 import { Dock } from "@/components/layout/dock";
 import { ActiveSectionProvider } from "@/components/layout/active-section-context";
+import { HeroModeProvider } from "@/components/layout/hero-mode-context";
 import { BackgroundMusic } from "@/components/layout/background-music";
+import { MobileTopChrome } from "@/components/layout/mobile-top-chrome";
 import SplashLayout from "@/components/splash-screen";
 import { absoluteUrl, siteConfig } from "@/lib/site";
 import type { Metadata, Viewport } from "next";
@@ -92,13 +94,16 @@ export default async function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}
       >
         <NextIntlClientProvider locale={locale} messages={messages}>
-          <ThemeProvider defaultTheme="dark">
+          <ThemeProvider defaultTheme="system">
             <ActiveSectionProvider>
-              <SplashLayout>
-                {children}
-              </SplashLayout>
-              <Dock />
-              <BackgroundMusic />
+              <HeroModeProvider>
+                <SplashLayout>
+                  {children}
+                </SplashLayout>
+                <MobileTopChrome />
+                <Dock />
+                <BackgroundMusic />
+              </HeroModeProvider>
             </ActiveSectionProvider>
           </ThemeProvider>
         </NextIntlClientProvider>
