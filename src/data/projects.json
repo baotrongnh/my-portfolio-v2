@@ -57,6 +57,25 @@
     }
   },
   {
+    "key": "cih-lucky-race",
+    "thumbnail": "/images/cih-yep-race-thumb.jpg",
+    "link": "https://cihluckyrace.vercel.app/",
+    "github": "",
+    "technologies": ["Next.js", "React", "TypeScript", "Tailwind CSS"],
+    "en": {
+      "title": "CIH Lucky Race",
+      "role": "Full-stack Developer",
+      "duration": "2026",
+      "description": "An interactive Year-End Party (YEP) lucky racing game built for City International Hospital, featuring live races, leaderboard, prize draw, and fullscreen event controls."
+    },
+    "vi": {
+      "title": "Đường đua may mắn – CIH",
+      "role": "Full-stack Developer",
+      "duration": "2026",
+      "description": "Web game đua xe may mắn cho sự kiện Year-End Party (YEP) của Bệnh viện Quốc tế City, tích hợp đường đua tương tác, bảng xếp hạng, quà tặng và chế độ trình chiếu toàn màn hình."
+    }
+  },
+  {
     "key": "fpt-mentor",
     "thumbnail": "/images/blank-project-thumb.png",
     "link": "",
@@ -77,7 +96,7 @@
   },
   {
     "key": "ours",
-    "thumbnail": "/images/blank-project-thumb.png",
+    "thumbnail": "/images/ours-project-thumb.jpg",
     "link": "https://us-mocha-iota.vercel.app",
     "github": "",
     "technologies": ["Next.js", "Tailwind CSS"],
