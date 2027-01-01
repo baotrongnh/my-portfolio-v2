@@ -67,6 +67,7 @@ function BrowserPreviewFrame({
 }) {
   const displayHost = getDisplayHost(project)
   const isBlankThumb = project.thumbnail.includes("blank-project-thumb")
+  const isStandardAspect = project.key === "cih-lucky-race"
 
   return (
     <button
@@ -97,17 +98,24 @@ function BrowserPreviewFrame({
         </span>
       </div>
 
-      {/* Crisp Uncropped 1892x861 Viewport */}
-      <div className="relative aspect-[1892/861] w-full overflow-hidden bg-[#101014]">
+      {/* Crisp Uncropped Viewport */}
+      <div
+        className={cn(
+          "relative w-full overflow-hidden bg-[#101014]",
+          isStandardAspect ? "aspect-video" : "aspect-[1892/861]",
+        )}
+      >
         <img
           src={project.thumbnail}
           alt={`${project.title} preview`}
-          width={1892}
-          height={861}
+          width={isStandardAspect ? 1917 : 1892}
+          height={isStandardAspect ? 1078 : 861}
           decoding="sync"
           className={cn(
             "project-image h-full w-full transition-transform duration-300 ease-out group-hover:scale-[1.02]",
-            isBlankThumb ? "object-cover object-center" : "object-cover object-top",
+            isBlankThumb || isStandardAspect
+              ? "object-cover object-center"
+              : "object-cover object-top",
           )}
         />
       </div>
@@ -480,12 +488,17 @@ export default function ProjectSection() {
 
                       <Button
                         type="button"
-                        variant="ghost"
+                        variant={!activeProject.link && !activeProject.github ? "outline" : "ghost"}
                         size="sm"
                         onClick={() =>
                           setDialogView({ type: "project", project: activeProject })
                         }
-                        className="hidden h-8 rounded-lg px-2.5 text-xs text-muted-foreground hover:bg-white/[0.06] hover:text-foreground sm:inline-flex sm:h-9"
+                        className={cn(
+                          "h-8 rounded-lg px-3 text-xs sm:h-9",
+                          !activeProject.link && !activeProject.github
+                            ? "inline-flex border-white/15 bg-transparent text-foreground hover:bg-white/[0.06]"
+                            : "hidden px-2.5 text-muted-foreground hover:bg-white/[0.06] hover:text-foreground sm:inline-flex",
+                        )}
                       >
                         {t("preview")}
                       </Button>
@@ -626,16 +639,24 @@ export default function ProjectSection() {
                   {dialogView.project.role} · {dialogView.project.duration}
                 </DialogDescription>
               </DialogHeader>
-              <div className="relative aspect-[1892/861] w-full overflow-hidden rounded-xl border border-white/10 bg-[#101014]">
+              <div
+                className={cn(
+                  "relative w-full overflow-hidden rounded-xl border border-white/10 bg-[#101014]",
+                  dialogView.project.key === "cih-lucky-race"
+                    ? "aspect-video"
+                    : "aspect-[1892/861]",
+                )}
+              >
                 <img
                   src={dialogView.project.thumbnail}
                   alt={`${dialogView.project.title} project`}
-                  width={1892}
-                  height={861}
+                  width={dialogView.project.key === "cih-lucky-race" ? 1917 : 1892}
+                  height={dialogView.project.key === "cih-lucky-race" ? 1078 : 861}
                   decoding="sync"
                   className={cn(
                     "project-image h-full w-full",
-                    dialogView.project.thumbnail.includes("blank-project-thumb")
+                    dialogView.project.thumbnail.includes("blank-project-thumb") ||
+                      dialogView.project.key === "cih-lucky-race"
                       ? "object-cover object-center"
                       : "object-cover object-top",
                   )}
