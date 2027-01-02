@@ -37,20 +37,20 @@ The following models are licensed under [Creative Commons Attribution 4.0 Intern
 
 ---
 
+## Sketchfab Free Standard License
+
+- **Sony Alpha 3 Camera** (`public/models/sony.glb`)
+  - **Original Model:** *"Sony Alpha 3"* by **Khemjay.Paclaunaph**
+  - **Source:** https://sketchfab.com/3d-models/sony-alpha-3-c060851707bb4c82b0f31a92742cd36f
+  - **Modifications:** Preserved 100% original geometry (31.8k triangles), compressed with Meshopt + 2048px WebP PBR textures, and mounted a live 1536×1024 Retina back LCD display.
+
+---
+
 ## CC0 1.0 Universal (Public Domain)
 
 The following model is released into the public domain under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) via [Mint Free 3D Models](https://mint.gg/free-3d-models) and compressed with Meshopt + WebP:
 
 - **Enterprise Security Server Rack** (`public/models/audit.glb`) — `sci-fi-server-rack` (CC0 1.0)
-
----
-
-## MIT Open-Source Repository Asset
-
-- **Sony Alpha α7 IV Camera** (`public/models/sony.glb`)
-  - **Source Repository:** [`petersenmatthew/camcraft`](https://github.com/petersenmatthew/camcraft) (MIT License)
-  - **Modifications:** Compressed with Meshopt + 1024px WebP for web delivery.
-  - *Note:* If you are the original creator of this camera mesh and would like direct attribution added or the asset replaced, please contact `nhbaotrong@gmail.com`.
 
 ---
 

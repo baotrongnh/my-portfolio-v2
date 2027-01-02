@@ -1,12 +1,14 @@
 "use client"
 
-import { getLocale, setLocale } from "@/app/actions/locale"
+import { setLocale } from "@/app/actions/locale"
+import { useSectionActions } from "@/components/providers/active-section-provider"
 import {
   useHeroMode,
   type HeroModeId,
   type HeroModelId,
 } from "@/components/providers/hero-mode-provider"
 import { prefetchHeroModel } from "@/components/three/load-studio-model"
+import { warmPhotoGallery } from "@/lib/photo-gallery"
 import {
   Select,
   SelectContent,
@@ -16,15 +18,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Camera, Code2, Music } from "lucide-react"
+import { Camera, Code2, Command, Music } from "lucide-react"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 
 const LANGUAGES = [
   {
-    label: "Việt Nam",
+    label: "Tiếng Việt",
     value: "vi",
     icon: (
       <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
@@ -92,19 +94,26 @@ const NEXT_MODE_FIRST_MODEL: Record<HeroModeId, HeroModelId> = {
 
 export function TopControls() {
   const t = useTranslations("HomePage")
-  const [currentLocale, setCurrentLocale] = useState("en")
+  const cmdT = useTranslations("CommandPalette")
+  const initialLocale = useLocale()
+  const [currentLocale, setCurrentLocale] = useState(initialLocale)
   const router = useRouter()
   const prefersReducedMotion = useReducedMotion()
   const { mode, cycleMode } = useHeroMode()
-
-  useEffect(() => {
-    getLocale().then((locale) => setCurrentLocale(locale))
-  }, [])
+  const { setCommandOpen } = useSectionActions()
 
   const handleChangeLanguage = async (newLocale: string) => {
     setCurrentLocale(newLocale)
     await setLocale(newLocale)
     router.refresh()
+  }
+
+  const prefetchNextMode = () => {
+    const upcoming = NEXT_MODE_FIRST_MODEL[mode]
+    prefetchHeroModel(upcoming)
+    if (upcoming === "camera") {
+      warmPhotoGallery()
+    }
   }
 
   const ActiveModeIcon = MODE_ICON[mode]
@@ -114,8 +123,19 @@ export function TopControls() {
     <div className="fixed top-4 right-4 z-40 flex items-center gap-2">
       <button
         type="button"
-        onMouseEnter={() => prefetchHeroModel(NEXT_MODE_FIRST_MODEL[mode])}
-        onFocus={() => prefetchHeroModel(NEXT_MODE_FIRST_MODEL[mode])}
+        onClick={() => setCommandOpen(true)}
+        aria-label={`${cmdT("trigger")} (Ctrl+K)`}
+        title={`${cmdT("trigger")} (⌘K / Ctrl+K)`}
+        className="hidden h-9 items-center gap-1 rounded-full border border-white/10 bg-[#141418]/92 px-2.5 font-mono text-[11px] font-medium text-muted-foreground backdrop-blur-xl transition-colors duration-200 hover:border-white/25 hover:bg-[#1b1b21] hover:text-foreground sm:inline-flex"
+      >
+        <Command className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+        <span>K</span>
+      </button>
+
+      <button
+        type="button"
+        onMouseEnter={prefetchNextMode}
+        onFocus={prefetchNextMode}
         onClick={cycleMode}
         aria-label={`${t("modes.switchHint")}: ${modeLabel}`}
         title={t("modes.switchHint")}

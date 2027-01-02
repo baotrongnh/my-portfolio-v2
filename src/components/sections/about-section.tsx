@@ -2,9 +2,10 @@
 
 import { useRef } from "react"
 import Image from "next/image"
-import { MapPin } from "lucide-react"
+import { FileText, MapPin } from "lucide-react"
 import { motion, useInView, useReducedMotion } from "motion/react"
 import { useLocale, useTranslations } from "next-intl"
+import { useSectionActions } from "@/components/providers/active-section-provider"
 import { Button } from "@/components/ui/button"
 import { getProfile } from "@/lib/profile"
 
@@ -14,6 +15,7 @@ export default function AboutSection() {
   const t = useTranslations("AboutSection")
   const locale = useLocale()
   const profile = getProfile(locale)
+  const { setCvModalOpen } = useSectionActions()
   const ref = useRef<HTMLDivElement>(null)
   const isInView = useInView(ref, { once: true, amount: 0.25 })
   const prefersReducedMotion = useReducedMotion()
@@ -53,18 +55,15 @@ export default function AboutSection() {
             </p>
 
             <div className="mt-5 flex flex-wrap items-center gap-3 sm:mt-7 sm:gap-5">
-              <a
-                href={profile.cvPath}
-                download="Resume_CV_NguyenHuynhBaoTrong.pdf"
-                aria-label={t("downloadCv")}
+              <Button
+                type="button"
+                size="default"
+                onClick={() => setCvModalOpen(true)}
+                className="h-10 gap-1.5 rounded-lg px-5 text-sm font-medium transition-transform active:scale-[0.98]"
               >
-                <Button
-                  size="default"
-                  className="h-10 rounded-lg px-5 text-sm font-medium transition-transform active:scale-[0.98]"
-                >
-                  {t("downloadCv")}
-                </Button>
-              </a>
+                <FileText className="h-4 w-4" strokeWidth={1.75} />
+                <span>{t("viewCv")}</span>
+              </Button>
 
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
                 <MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />

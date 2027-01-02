@@ -20,8 +20,12 @@ import {
   useTransform,
 } from "motion/react"
 import { useTranslations } from "next-intl"
-import { useRef, useState } from "react"
-import { useActiveSection, type SectionId } from "@/components/providers/active-section-provider"
+import { useCallback, useEffect, useRef, useState } from "react"
+import {
+  useActiveSection,
+  useSectionActions,
+  type SectionId,
+} from "@/components/providers/active-section-provider"
 
 const DOCK_ITEMS: { titleKey: string; icon: React.ReactNode; target: SectionId }[] = [
   { titleKey: "home", icon: <Home className="h-full w-full" strokeWidth={1.75} />, target: "hero" },
@@ -47,21 +51,50 @@ function FloatingDockDesktop() {
   const t = useTranslations("Dock")
   const mouseX = useMotionValue(Infinity)
   const { activeSection } = useActiveSection()
+  const iconNodesRef = useRef<Array<HTMLDivElement | null>>([])
+  const iconCentersRef = useRef<number[]>([])
+
+  // Cache resting center-X coordinates once on enter/resize to avoid 6x forced reflow per pointer pixel
+  const measureCenters = useCallback(() => {
+    iconCentersRef.current = iconNodesRef.current.map((node) => {
+      if (!node) return 0
+      const r = node.getBoundingClientRect()
+      return r.left + r.width / 2
+    })
+  }, [])
+
+  useEffect(() => {
+    const onResize = () => {
+      iconCentersRef.current = []
+    }
+    window.addEventListener("resize", onResize, { passive: true })
+    return () => window.removeEventListener("resize", onResize)
+  }, [])
 
   return (
     <nav
       aria-label="Primary"
-      onMouseMove={(e) => mouseX.set(e.pageX)}
+      onMouseEnter={() => {
+        if (iconCentersRef.current.length !== DOCK_ITEMS.length) {
+          measureCenters()
+        }
+      }}
+      onMouseMove={(e) => mouseX.set(e.clientX)}
       onMouseLeave={() => mouseX.set(Infinity)}
       className={cn(
         "mx-auto hidden h-15 items-end gap-3.5 rounded-2xl border border-white/10 px-4 pb-2.5 md:flex",
         "bg-[#141418]/85 backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.45)]",
       )}
     >
-      {DOCK_ITEMS.map((item) => (
+      {DOCK_ITEMS.map((item, idx) => (
         <IconContainer
           mouseX={mouseX}
           key={item.target}
+          index={idx}
+          centersRef={iconCentersRef}
+          registerNode={(el) => {
+            iconNodesRef.current[idx] = el
+          }}
           title={t(item.titleKey)}
           icon={item.icon}
           target={item.target}
@@ -141,24 +174,33 @@ function FloatingDockMobile() {
 
 function IconContainer({
   mouseX,
+  index,
+  centersRef,
+  registerNode,
   title,
   icon,
   target,
   isActive,
 }: {
   mouseX: MotionValue
+  index: number
+  centersRef: React.RefObject<number[]>
+  registerNode: (el: HTMLDivElement | null) => void
   title: string
   icon: React.ReactNode
   target: SectionId
   isActive: boolean
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  const { scrollToSection } = useActiveSection()
+  const { scrollToSection } = useSectionActions()
   const prefersReducedMotion = useReducedMotion()
 
   const distance = useTransform(mouseX, (val) => {
-    const bounds = ref.current?.getBoundingClientRect() ?? { x: 0, width: 0 }
-    return val - bounds.x - bounds.width / 2
+    if (!Number.isFinite(val)) return Infinity
+    const cachedCenter = centersRef.current?.[index]
+    if (cachedCenter) return val - cachedCenter
+    const bounds = ref.current?.getBoundingClientRect()
+    return bounds ? val - bounds.left - bounds.width / 2 : Infinity
   })
 
   const widthTransform = useTransform(distance, [-130, 0, 130], [38, 56, 38])
@@ -180,7 +222,10 @@ function IconContainer({
       className="focus-visible:outline-none"
     >
       <motion.div
-        ref={ref}
+        ref={(el) => {
+          ref.current = el
+          registerNode(el)
+        }}
         style={prefersReducedMotion ? { width: 38, height: 38 } : { width, height }}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}

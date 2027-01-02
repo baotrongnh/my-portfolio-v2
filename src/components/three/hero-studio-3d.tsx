@@ -1,12 +1,15 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { ChevronRight, Pause, Play, RotateCcw } from "lucide-react"
+import { ChevronRight, Maximize2, Pause, Play, RotateCcw, X } from "lucide-react"
 import { useReducedMotion } from "motion/react"
 import {
   HERO_3D_READY_EVENT,
   SPLASH_DRAW_COMPLETE_EVENT,
 } from "@/components/layout/splash-screen"
+import {
+  CAMERA_SNAP_EVENT,
+} from "@/components/providers/active-section-provider"
 import {
   MODE_ACCENT_HEX,
   useHeroMode,
@@ -17,6 +20,7 @@ import {
   IDLE_CHOREOGRAPHY,
   sampleChoreography,
 } from "@/lib/instrument-choreography"
+import { drawNextGalleryShot, warmPhotoGallery } from "@/lib/photo-gallery"
 import {
   getInstrumentPlaybackState,
   GLOBAL_MUTE_EVENT,
@@ -27,6 +31,7 @@ import {
   sampleInstrumentAudioLevels,
   stopInstrumentTrack,
   type InstrumentModelId,
+  type LiveAudioLevels,
 } from "@/lib/studio-audio"
 import { cn } from "@/lib/utils"
 import {
@@ -38,11 +43,11 @@ import {
 } from "./load-studio-model"
 import { createContactShadowTexture } from "./studio-textures"
 
-const SONY_CREATIVE_LOOKS = [
-  "SONY α7 IV · FL · 1/250s · f/1.8",
-  "SONY α7 IV · IN · 1/125s · f/2.0",
-  "SONY α7 IV · BW · 1/500s · f/1.4",
-  "SONY α7 IV · S-Log3 · 4K 60p",
+const SONY_EXPOSURE_LOOKS = [
+  { shutter: "1/250", aperture: "F1.8", iso: "ISO 400" },
+  { shutter: "1/500", aperture: "F1.4", iso: "ISO 200" },
+  { shutter: "1/125", aperture: "F2.0", iso: "ISO 800" },
+  { shutter: "1/1000", aperture: "F2.8", iso: "ISO 100" },
 ] as const
 
 const INSTRUMENT_LABELS: Record<InstrumentModelId, { vi: string; en: string }> = {
@@ -68,6 +73,14 @@ const REST_ROTATION: Record<HeroModelId, { x: number; y: number }> = {
   violin: { x: 0.08, y: -0.24 },
   camera: { x: 0.14, y: -0.36 },
 }
+
+// Frozen zero-allocation audio levels constant to avoid 60/120fps GC churn in animate()
+const ZERO_AUDIO_LEVELS: LiveAudioLevels = Object.freeze({
+  overall: 0,
+  bass: 0,
+  mid: 0,
+  treble: 0,
+})
 
 // Framerate-independent exponential smoothing (identical feel across 60Hz / 120Hz / 144Hz)
 const expDamp = (lambda: number, dt: number) => 1 - Math.exp(-lambda * dt)
@@ -96,6 +109,13 @@ export function HeroStudio3D({
   const [feedbackBadge, setFeedbackBadge] = useState<string | null>(null)
   const [playingInstrument, setPlayingInstrument] =
     useState<InstrumentModelId | null>(null)
+  const [cameraInspecting, setCameraInspecting] = useState(false)
+  const [cameraFocusZoom, setCameraFocusZoom] = useState(false)
+  const [activeShotMeta, setActiveShotMeta] = useState<{
+    title: string
+    seen: number
+    total: number
+  } | null>(null)
 
   const badgeTimerRef = useRef<number | null>(null)
   const cameraProfileIdxRef = useRef(0)
@@ -118,6 +138,24 @@ export function HeroStudio3D({
     isActiveSection: boolean
     reducedMotion: boolean
     resetRequested: boolean
+    cameraInspecting: boolean
+    cameraFocusZoom: boolean
+    cameraFlipRequested: boolean
+    cameraCloseRequested: boolean
+    closeCameraInspect: (() => void) | null
+    updateSonyLcd:
+      | ((
+          shot: {
+            image: HTMLImageElement
+            seen: number
+            total: number
+            shutter?: string
+            aperture?: string
+            iso?: string
+          } | null,
+          vi: boolean,
+        ) => void)
+      | null
     pulse: StudioPulseState
     triggerModelAction: ((model: HeroModelId) => void) | null
     requestModel: ((model: HeroModelId) => void) | null
@@ -128,53 +166,134 @@ export function HeroStudio3D({
     isActiveSection: true,
     reducedMotion: Boolean(prefersReducedMotion),
     resetRequested: false,
+    cameraInspecting: false,
+    cameraFocusZoom: false,
+    cameraFlipRequested: false,
+    cameraCloseRequested: false,
+    closeCameraInspect: null,
+    updateSonyLcd: null,
     pulse: {
       codeBuildPulse: 0,
       auditScanPulse: 0,
       cameraShutterPulse: 0,
       playingInstrument: null,
-      audioLevels: { overall: 0, bass: 0, mid: 0, treble: 0 },
+      audioLevels: ZERO_AUDIO_LEVELS,
       choreography: IDLE_CHOREOGRAPHY,
     },
     triggerModelAction: null,
     requestModel: null,
   })
 
-  // Keep engine synced & stop instrument playback (resuming BGM) on mode change
+  const closeCameraInspect = useCallback(() => {
+    engineRef.current.cameraInspecting = false
+    engineRef.current.cameraFocusZoom = false
+    engineRef.current.cameraCloseRequested = true
+    setCameraFocusZoom(false)
+    setCameraInspecting(false)
+    setActiveShotMeta(null)
+  }, [])
+
+  const openCameraFocusZoom = useCallback(() => {
+    engineRef.current.cameraInspecting = true
+    engineRef.current.cameraFocusZoom = true
+    engineRef.current.cameraFlipRequested = true
+    setCameraInspecting(true)
+    setCameraFocusZoom(true)
+  }, [])
+
+  useEffect(() => {
+    engineRef.current.closeCameraInspect = closeCameraInspect
+  }, [closeCameraInspect])
+
+  // Lift Hero section stacking context only while focused photo zoom is open
+  useEffect(() => {
+    if (cameraFocusZoom) {
+      document.documentElement.setAttribute("data-camera-focus", "true")
+    } else {
+      document.documentElement.removeAttribute("data-camera-focus")
+    }
+    return () => {
+      document.documentElement.removeAttribute("data-camera-focus")
+    }
+  }, [cameraFocusZoom])
+
+  // Keep engine synced & stop instrument playback / exit camera LCD inspect on mode change
   useEffect(() => {
     engineRef.current.mode = mode
     stopInstrumentTrack(true)
     engineRef.current.pulse.playingInstrument = null
     setPlayingInstrument(null)
-  }, [mode])
+    if (mode !== "photo" && engineRef.current.cameraInspecting) {
+      closeCameraInspect()
+    }
+    if (mode === "photo") {
+      warmPhotoGallery()
+    }
+  }, [mode, closeCameraInspect])
 
   // Stop instrument playback (resuming BGM) whenever user switches to another model,
-  // and pre-buffer + auto-trim the newly viewed musical instrument for instant click start.
+  // and pre-buffer + auto-trim the newly viewed musical instrument after a brief settle delay
+  // so cycling rapidly past Music mode to Photo never starts & aborts an unnecessary MP3 fetch.
   useEffect(() => {
     engineRef.current.activeModel = activeModel
     stopInstrumentTrack(true)
     engineRef.current.pulse.playingInstrument = null
     setPlayingInstrument(null)
     setFeedbackBadge(null)
-    engineRef.current.requestModel?.(activeModel)
-    if (isInstrumentModel(activeModel)) {
-      preloadInstrumentTrack(activeModel)
+    if (activeModel !== "camera" && engineRef.current.cameraInspecting) {
+      closeCameraInspect()
     }
-  }, [activeModel])
+    engineRef.current.requestModel?.(activeModel)
+
+    let preloadTimer: number | null = null
+    if (isInstrumentModel(activeModel)) {
+      preloadTimer = window.setTimeout(() => {
+        if (engineRef.current.activeModel === activeModel) {
+          preloadInstrumentTrack(activeModel)
+        }
+      }, 220)
+    } else if (activeModel === "camera") {
+      warmPhotoGallery()
+    }
+
+    return () => {
+      if (preloadTimer !== null) {
+        window.clearTimeout(preloadTimer)
+      }
+    }
+  }, [activeModel, closeCameraInspect])
 
   useEffect(() => {
     engineRef.current.paused = paused
   }, [paused])
 
-  // If user scrolls away from Hero while an instrument track is playing, stop it & resume BGM
+  // If user scrolls away from Hero while an instrument track or camera LCD inspect is active, reset cleanly
   useEffect(() => {
     engineRef.current.isActiveSection = isActiveSection
-    if (!isActiveSection && engineRef.current.pulse.playingInstrument) {
-      stopInstrumentTrack(true)
-      engineRef.current.pulse.playingInstrument = null
-      setPlayingInstrument(null)
+    if (!isActiveSection) {
+      if (engineRef.current.pulse.playingInstrument) {
+        stopInstrumentTrack(true)
+        engineRef.current.pulse.playingInstrument = null
+        setPlayingInstrument(null)
+      }
+      if (engineRef.current.cameraInspecting) {
+        closeCameraInspect()
+      }
     }
-  }, [isActiveSection])
+  }, [isActiveSection, closeCameraInspect])
+
+  // Pressing Escape while inspecting the 3D Sony α7 IV LCD returns camera smoothly to front view
+  useEffect(() => {
+    if (!cameraInspecting) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault()
+        closeCameraInspect()
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [cameraInspecting, closeCameraInspect])
 
   useEffect(() => {
     engineRef.current.reducedMotion = Boolean(prefersReducedMotion)
@@ -221,16 +340,58 @@ export function HeroStudio3D({
       } else if (modelId === "camera") {
         p.cameraShutterPulse = 1
         playCameraShutter(0.16)
-        const look =
-          SONY_CREATIVE_LOOKS[
-            cameraProfileIdxRef.current % SONY_CREATIVE_LOOKS.length
+        const exp =
+          SONY_EXPOSURE_LOOKS[
+            cameraProfileIdxRef.current % SONY_EXPOSURE_LOOKS.length
           ]
         cameraProfileIdxRef.current += 1
-        showBadge(look, 2200)
+        setFeedbackBadge(null)
+
+        // Spin Sony α7 IV 180° to back LCD + smoothly zoom closer (pure GPU, 0ms modal lag!)
+        engineRef.current.cameraInspecting = true
+        engineRef.current.cameraFlipRequested = true
+        setCameraInspecting(true)
+
+        void drawNextGalleryShot().then((shot) => {
+          if (engineRef.current.activeModel !== "camera") return
+          if (shot) {
+            engineRef.current.updateSonyLcd?.(
+              {
+                image: shot.image,
+                seen: shot.seen,
+                total: shot.total,
+                ...exp,
+              },
+              isVi,
+            )
+            setActiveShotMeta({
+              title: shot.photo.title,
+              seen: shot.seen,
+              total: shot.total,
+            })
+          } else {
+            engineRef.current.updateSonyLcd?.(null, isVi)
+            setActiveShotMeta(null)
+          }
+        })
       }
     },
-    [showBadge],
+    [showBadge, isVi],
   )
+
+  // Allow Hero "View Shots" button or Command Palette to trigger the exact same 3D Sony flip + LCD preview
+  useEffect(() => {
+    const onCameraSnap = () => {
+      // Wait 1 frame if mode just switched to photo so camera model request starts cleanly
+      window.setTimeout(() => {
+        if (engineRef.current.activeModel === "camera") {
+          engineRef.current.triggerModelAction?.("camera")
+        }
+      }, 60)
+    }
+    window.addEventListener(CAMERA_SNAP_EVENT, onCameraSnap)
+    return () => window.removeEventListener(CAMERA_SNAP_EVENT, onCameraSnap)
+  }, [])
 
   useEffect(() => {
     engineRef.current.triggerModelAction = triggerModelAction
@@ -262,6 +423,10 @@ export function HeroStudio3D({
         return
       }
       prefetchHeroModel(nextInMode)
+      // Also gently warm tiny sony.glb (215 KB) so switching to Photo mode is instant
+      if (activeModel === "laptop") {
+        prefetchHeroModel("camera")
+      }
     }
 
     const win = window as Window & {
@@ -360,6 +525,11 @@ export function HeroStudio3D({
         const scene = new THREE.Scene()
         const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 60)
 
+        let baseCamDist = 6.2
+        let currentCamZoom = 1.0
+        let currentOffsetX = 0
+        let currentOffsetY = 0
+
         const updateCamera = (w: number, h: number) => {
           const aspect = w / Math.max(h, 1)
           camera.aspect = aspect
@@ -368,8 +538,11 @@ export function HeroStudio3D({
           const limitingHalfFov = Math.min(vFovRad, hFovRad) / 2
           const requiredDist =
             (STAGE_BOUNDING_RADIUS / Math.sin(limitingHalfFov)) * 1.07
-          const dist = Math.max(5.2, Math.min(requiredDist, 14.0))
-          camera.position.set(0, dist * 0.14, dist)
+          baseCamDist = Math.max(5.2, Math.min(requiredDist, 14.0))
+          const activeDist = baseCamDist / currentCamZoom
+          const camY =
+            activeDist * 0.14 * Math.max(0.12, 1 - (currentCamZoom - 1) * 1.4)
+          camera.position.set(0, camY, activeDist)
           camera.lookAt(0, 0, 0)
           camera.updateProjectionMatrix()
         }
@@ -501,6 +674,10 @@ export function HeroStudio3D({
           entry.group.position.y = transitionLift
           targetRotX = REST_ROTATION[id].x
           targetRotY = REST_ROTATION[id].y
+          currentRotX = targetRotX
+          currentRotY = targetRotY
+          parallaxX = 0
+          parallaxY = 0
           velX = 0
           velY = 0
           renderedStatic = false
@@ -546,21 +723,53 @@ export function HeroStudio3D({
         }
 
         engineRef.current.requestModel = ensureModelLoaded
+        engineRef.current.updateSonyLcd = (shot, vi) => {
+          const camEntry = loadedModels.get("camera")
+          if (!camEntry?.sonyLcd) return
+          if (shot) {
+            camEntry.sonyLcd.drawPhoto(shot.image, {
+              seen: shot.seen,
+              total: shot.total,
+              shutter: shot.shutter,
+              aperture: shot.aperture,
+              iso: shot.iso,
+            })
+          } else {
+            camEntry.sonyLcd.drawStandby(vi)
+          }
+          renderedStatic = false
+        }
         ensureModelLoaded(engineRef.current.activeModel)
 
         const raycaster = new THREE.Raycaster()
         const pointerNdc = new THREE.Vector2(99, 99)
+        let cachedRect = renderer.domElement.getBoundingClientRect()
+        const refreshCanvasRect = () => {
+          cachedRect = renderer.domElement.getBoundingClientRect()
+        }
 
         const updatePointerNdc = (clientX: number, clientY: number) => {
-          const rect = renderer.domElement.getBoundingClientRect()
+          if (cachedRect.width === 0 || cachedRect.height === 0) {
+            refreshCanvasRect()
+          }
+          const rect = cachedRect
           if (rect.width === 0 || rect.height === 0) return
-          pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1
-          pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1
-          parallaxX = pointerNdc.x
-          parallaxY = pointerNdc.y
+          const nx = ((clientX - rect.left) / rect.width) * 2 - 1
+          const ny = -((clientY - rect.top) / rect.height) * 2 + 1
+          pointerNdc.x = nx
+          pointerNdc.y = ny
+          // Clamp parallax strictly to [-1, 1] and ignore cursor when outside stage bounds
+          if (Math.abs(nx) <= 1.35 && Math.abs(ny) <= 1.35) {
+            parallaxX = Math.max(-1, Math.min(1, nx))
+            parallaxY = Math.max(-1, Math.min(1, ny))
+          } else if (!dragging) {
+            parallaxX = 0
+            parallaxY = 0
+          }
         }
 
         const onPointerDown = (e: PointerEvent) => {
+          refreshCanvasRect()
           dragging = true
           setIsDragging(true)
           lastPointer = { x: e.clientX, y: e.clientY }
@@ -572,6 +781,12 @@ export function HeroStudio3D({
         }
 
         const onPointerMove = (e: PointerEvent) => {
+          if (
+            docHidden ||
+            (!dragging && !inViewport && !engineRef.current.cameraFocusZoom)
+          ) {
+            return
+          }
           updatePointerNdc(e.clientX, e.clientY)
           if (!dragging) return
           const dx = e.clientX - lastPointer.x
@@ -600,7 +815,11 @@ export function HeroStudio3D({
             const current = loadedModels.get(shownModel)
             if (current) {
               raycaster.setFromCamera(pointerNdc, camera)
-              raycaster.intersectObjects(current.pickMeshes, false)
+              const hits = raycaster.intersectObjects(current.pickMeshes, false)
+              if (engineRef.current.cameraFocusZoom && hits.length === 0) {
+                engineRef.current.closeCameraInspect?.()
+                return
+              }
               engineRef.current.triggerModelAction?.(shownModel)
             }
           }
@@ -616,6 +835,7 @@ export function HeroStudio3D({
         renderer.domElement.addEventListener("pointerdown", onPointerDown)
         window.addEventListener("pointermove", onPointerMove, { passive: true })
         window.addEventListener("pointerup", onPointerUp)
+        window.addEventListener("resize", refreshCanvasRect, { passive: true })
         renderer.domElement.addEventListener("pointerleave", onPointerLeave)
 
         const resizeObserver = new ResizeObserver(() => {
@@ -626,8 +846,10 @@ export function HeroStudio3D({
             Math.min(window.devicePixelRatio || 1, isMobileViewport() ? 1.75 : 2),
           )
           renderer.setSize(w, h, false)
+          refreshCanvasRect()
           updateCamera(w, h)
           renderer.render(scene, camera)
+          renderedStatic = true
         })
         resizeObserver.observe(container)
 
@@ -670,16 +892,90 @@ export function HeroStudio3D({
           rimLight.color.lerp(targetRimColor, colorK)
           pointerLight.color.lerp(targetPointerColor, colorK)
 
+          if (st.cameraFlipRequested && shownModel === "camera") {
+            // Smooth 180-degree spin along the shortest angular path to back LCD (level eye-line!)
+            const backTargetY =
+              Math.abs(Math.PI - currentRotY) <= Math.abs(-Math.PI - currentRotY)
+                ? Math.PI
+                : -Math.PI
+            targetRotY = backTargetY
+            targetRotX = 0.02
+            velX = 0
+            velY = 0
+            st.cameraFlipRequested = false
+          }
+
+          if (st.cameraCloseRequested && shownModel === "camera") {
+            // Smooth shortest-path spin back to front lens resting pose
+            const restY = REST_ROTATION.camera.y
+            const twoPi = Math.PI * 2
+            const delta = ((((restY - currentRotY) + Math.PI) % twoPi) + twoPi) % twoPi - Math.PI
+            targetRotY = currentRotY + delta
+            targetRotX = REST_ROTATION.camera.x
+            velX = 0
+            velY = 0
+            st.cameraCloseRequested = false
+          }
+
           if (st.resetRequested && shownModel) {
-            targetRotX = REST_ROTATION[shownModel].x
-            targetRotY = REST_ROTATION[shownModel].y
+            if (st.cameraInspecting && shownModel === "camera") {
+              targetRotX = 0.02
+              targetRotY = Math.PI
+            } else {
+              targetRotX = REST_ROTATION[shownModel].x
+              targetRotY = REST_ROTATION[shownModel].y
+            }
             velX = 0
             velY = 0
             st.resetRequested = false
           }
 
+          const isInspectingLcd = st.cameraInspecting && shownModel === "camera"
+          const isFocusZoom = isInspectingLcd && st.cameraFocusZoom
           const shouldAnimate = !st.paused && !st.reducedMotion && !splashActive
           if (shouldAnimate) elapsed += dt
+
+          // Smooth true 3D zoom-in:
+          // - Normal back-LCD inspect (Stage 1 in Hero column): gentle 1.08x so 360° sideways orbits NEVER clip
+          // - Focused "View photo" theater mode (Stage 2 full viewport over blur): large centered unclipped Sony body
+          const targetZoom = isFocusZoom
+            ? isMobileViewport()
+              ? 1.5
+              : 1.46
+            : isInspectingLcd
+              ? isMobileViewport()
+                ? 1.1
+                : 1.08
+              : 1.0
+          const targetOffX = isFocusZoom
+            ? isMobileViewport()
+              ? 0
+              : 0.02
+            : isInspectingLcd
+              ? 0.03
+              : 0
+          const targetOffY = isFocusZoom
+            ? isMobileViewport()
+              ? 0.02
+              : 0.03
+            : isInspectingLcd
+              ? 0.08
+              : 0
+          const zoomK = expDamp(7.5, dt)
+          const zoomDiff =
+            Math.abs(targetZoom - currentCamZoom) +
+            Math.abs(targetOffX - currentOffsetX) +
+            Math.abs(targetOffY - currentOffsetY)
+
+          if (zoomDiff > 0.0008) {
+            currentCamZoom += (targetZoom - currentCamZoom) * zoomK
+            currentOffsetX += (targetOffX - currentOffsetX) * zoomK
+            currentOffsetY += (targetOffY - currentOffsetY) * zoomK
+            const activeDist = baseCamDist / currentCamZoom
+            const camY = activeDist * 0.14 * Math.max(0.12, 1 - (currentCamZoom - 1) * 1.4)
+            camera.position.set(0, camY, activeDist)
+            camera.lookAt(0, 0, 0)
+          }
 
           const activeEntry = shownModel ? loadedModels.get(shownModel) : undefined
           if (activeEntry) {
@@ -697,19 +993,24 @@ export function HeroStudio3D({
             targetRotX = Math.max(-0.55, Math.min(0.95, targetRotX + velX * dt))
             velY *= inertiaDecay
             velX *= inertiaDecay
-            if (shouldAnimate) {
+            if (shouldAnimate && !isInspectingLcd) {
               swayOffsetY = Math.sin(elapsed * 0.62) * 0.17
             }
           }
 
-          const smoothK = expDamp(9.5, dt)
-          currentRotX += (targetRotX - parallaxY * 0.075 - currentRotX) * smoothK
-          currentRotY +=
-            (targetRotY + swayOffsetY + parallaxX * 0.13 - currentRotY) * smoothK
+          const smoothK = expDamp(isInspectingLcd ? 11.5 : 8.5, dt)
+          const pScale = isFocusZoom ? 0 : isInspectingLcd ? 0.25 : 1
+          const goalRotX = targetRotX - parallaxY * 0.075 * pScale
+          const goalRotY = targetRotY + swayOffsetY + parallaxX * 0.13 * pScale
+          currentRotX += (goalRotX - currentRotX) * smoothK
+          currentRotY += (goalRotY - currentRotY) * smoothK
 
           rig.rotation.x = currentRotX
           rig.rotation.y = currentRotY
-          rig.position.y = shouldAnimate ? Math.sin(elapsed * 1.1) * 0.032 : 0
+          rig.position.x = currentOffsetX
+          rig.position.y =
+            currentOffsetY +
+            (shouldAnimate && !isInspectingLcd ? Math.sin(elapsed * 1.1) * 0.032 : 0)
 
           pointerLight.position.x +=
             (1.4 + parallaxX * 2.2 - pointerLight.position.x) * smoothK
@@ -719,6 +1020,11 @@ export function HeroStudio3D({
           let activePulse =
             Math.abs(1 - transitionScale) +
             Math.abs(transitionLift) +
+            zoomDiff +
+            Math.abs(goalRotY - currentRotY) +
+            Math.abs(goalRotX - currentRotX) +
+            Math.abs(velX) +
+            Math.abs(velY) +
             Math.abs(rimLight.color.r - targetRimColor.r) +
             Math.abs(rimLight.color.g - targetRimColor.g)
 
@@ -741,7 +1047,7 @@ export function HeroStudio3D({
               : IDLE_CHOREOGRAPHY
             activePulse += 1
           } else {
-            p.audioLevels = { overall: 0, bass: 0, mid: 0, treble: 0 }
+            p.audioLevels = ZERO_AUDIO_LEVELS
             p.choreography = IDLE_CHOREOGRAPHY
           }
 
@@ -749,7 +1055,15 @@ export function HeroStudio3D({
             activePulse += activeEntry.update(dt, elapsed, now, shouldAnimate, p)
           }
 
-          if (shouldAnimate || !renderedStatic || dragging || activePulse > 0.002) {
+          // Demand-driven WebGL rendering during LCD photo inspect/theater zoom:
+          // drops GPU usage to ~0% once zoomed & settled over the blurred backdrop!
+          const continuousAmbientMotion = shouldAnimate && !isInspectingLcd
+          if (
+            continuousAmbientMotion ||
+            !renderedStatic ||
+            dragging ||
+            activePulse > 0.0008
+          ) {
             renderer.render(scene, camera)
             renderedStatic = true
           }
@@ -761,6 +1075,7 @@ export function HeroStudio3D({
 
         cleanup = () => {
           engineRef.current.requestModel = null
+          engineRef.current.updateSonyLcd = null
           window.cancelAnimationFrame(rafId)
           resizeObserver.disconnect()
           io.disconnect()
@@ -768,6 +1083,7 @@ export function HeroStudio3D({
           renderer.domElement.removeEventListener("pointerdown", onPointerDown)
           window.removeEventListener("pointermove", onPointerMove)
           window.removeEventListener("pointerup", onPointerUp)
+          window.removeEventListener("resize", refreshCanvasRect)
           renderer.domElement.removeEventListener("pointerleave", onPointerLeave)
 
           loadedModels.forEach(({ group }) => {
@@ -819,9 +1135,25 @@ export function HeroStudio3D({
   const hasMultipleModels = modeModels.length > 1
   const modeGlowRgba = MODE_ACCENT_HEX[mode].glowRgba
 
+  const isTheaterFocus = cameraFocusZoom && activeModel === "camera"
+
   return (
     <div className={cn("relative flex h-full w-full flex-col", className)}>
-      <div className="relative min-h-0 flex-1">
+      {/* Soft blurred dark backdrop behind the zoomed 3D Sony α7 IV during "View photo" focus */}
+      {isTheaterFocus && (
+        <div
+          aria-hidden="true"
+          onClick={closeCameraInspect}
+          className="fixed inset-0 z-[104] bg-[#08080c]/74 backdrop-blur-md transition-opacity duration-300"
+        />
+      )}
+
+      <div
+        className={cn(
+          "relative min-h-0 flex-1",
+          isTheaterFocus && "fixed inset-0 z-[105] flex items-center justify-center",
+        )}
+      >
         {/* Dynamic Studio Light Pool */}
         <div
           aria-hidden="true"
@@ -866,8 +1198,64 @@ export function HeroStudio3D({
           </div>
         )}
 
-        {/* Live playing indicator pill (click to stop) OR temporary interaction feedback badge */}
-        {!webglFailed && playingInstrument ? (
+        {/* Top-right X Close button & clean photo caption while in Theater Focus zoom */}
+        {isTheaterFocus && (
+          <>
+            <button
+              type="button"
+              onClick={closeCameraInspect}
+              aria-label={isVi ? "Đóng chế độ xem ảnh" : "Exit photo view"}
+              title={isVi ? "Đóng (Esc)" : "Close (Esc)"}
+              className="fixed top-5 right-5 z-[106] flex h-10 w-10 items-center justify-center rounded-full border border-white/18 bg-[#141418]/92 text-foreground/90 backdrop-blur-xl transition-colors hover:border-white/35 hover:bg-white/15 hover:text-foreground"
+            >
+              <X className="h-4 w-4" strokeWidth={2} />
+            </button>
+
+            {activeShotMeta && (
+              <div className="pointer-events-none fixed bottom-6 left-1/2 z-[106] flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/12 bg-[#141418]/90 px-4 py-1.5 backdrop-blur-xl">
+                <span className="max-w-[60vw] truncate text-xs font-medium text-foreground">
+                  {activeShotMeta.title}
+                </span>
+                <span className="font-mono text-[11px] text-accent tabular-nums">
+                  {activeShotMeta.seen}/{activeShotMeta.total}
+                </span>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* Compact 3D Sony LCD Control ("View photo" + "X") OR Live Playing Instrument Pill OR Feedback Badge */}
+        {!webglFailed &&
+        !isTheaterFocus &&
+        cameraInspecting &&
+        activeModel === "camera" ? (
+          <div className="absolute bottom-1 left-1 z-20 flex items-center gap-1.5 sm:bottom-2 sm:left-2">
+            <button
+              type="button"
+              onClick={openCameraFocusZoom}
+              aria-label={isVi ? "Phóng to xem rõ ảnh trên máy ảnh 3D" : "Zoom in to view photo"}
+              className="inline-flex h-7 items-center gap-1.5 rounded-full border border-accent/45 bg-[#141418]/92 px-3 text-[11px] font-medium text-foreground backdrop-blur-md transition-colors hover:border-accent/80 hover:bg-accent/15 sm:h-8 sm:text-xs"
+            >
+              <Maximize2 className="h-3.5 w-3.5 text-accent" strokeWidth={1.85} />
+              <span>{isVi ? "Xem ảnh" : "View photo"}</span>
+              {activeShotMeta && (
+                <span className="font-mono text-[10px] text-accent tabular-nums">
+                  {activeShotMeta.seen}/{activeShotMeta.total}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={closeCameraInspect}
+              aria-label={isVi ? "Quay lại mặt trước máy ảnh" : "Close preview"}
+              title={isVi ? "Đóng (Esc)" : "Close (Esc)"}
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-[#141418]/92 text-muted-foreground backdrop-blur-md transition-colors hover:border-white/30 hover:bg-white/10 hover:text-foreground sm:h-8 sm:w-8"
+            >
+              <X className="h-3.5 w-3.5" strokeWidth={2} />
+            </button>
+          </div>
+        ) : !webglFailed && !isTheaterFocus && playingInstrument ? (
           <div className="absolute bottom-1 left-1 z-20 sm:bottom-2 sm:left-2">
             <button
               type="button"
@@ -887,7 +1275,7 @@ export function HeroStudio3D({
               </span>
             </button>
           </div>
-        ) : !webglFailed && feedbackBadge ? (
+        ) : !webglFailed && !isTheaterFocus && feedbackBadge ? (
           <div className="pointer-events-none absolute bottom-1 left-1 z-20 sm:bottom-2 sm:left-2">
             <span className="inline-flex items-center rounded-md border border-accent/40 bg-[#141418]/90 px-2 py-0.5 font-mono text-[10px] font-medium text-accent backdrop-blur-md sm:text-[11px]">
               {feedbackBadge}
@@ -895,8 +1283,8 @@ export function HeroStudio3D({
           </div>
         ) : null}
 
-        {/* Bottom-right compact controls: Next Model Arrow next to Pause & Reset */}
-        {!webglFailed && (
+        {/* Bottom-right compact controls: hidden during Theater Focus so the zoomed 3D camera stays spotless */}
+        {!webglFailed && !isTheaterFocus && (
           <div className="absolute bottom-1 right-1 z-20 flex items-center gap-1 sm:bottom-2 sm:right-2 sm:gap-1.5">
             {hasMultipleModels && (
               <button

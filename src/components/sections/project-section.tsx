@@ -21,7 +21,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { useActiveSection } from "@/components/providers/active-section-provider"
+import {
+  SELECT_PROJECT_EVENT,
+  useActiveSection,
+} from "@/components/providers/active-section-provider"
 import { cn } from "@/lib/utils"
 import { getProjects, type Project } from "@/lib/projects"
 
@@ -229,6 +232,23 @@ export default function ProjectSection() {
     })
   }, [safeIndex, prefersReducedMotion])
 
+  // Listen for cross-section jumps (e.g. clicking a Skill chip or Command Palette project link)
+  useEffect(() => {
+    const onSelectProject = (event: Event) => {
+      const targetKey = (event as CustomEvent<string>).detail
+      const nextIdx = projects.findIndex((p) => p.key === targetKey)
+      if (nextIdx === -1) return
+      setActiveIndex((prev) => {
+        if (prev !== nextIdx) {
+          setDirection(nextIdx > prev ? 1 : -1)
+        }
+        return nextIdx
+      })
+    }
+    window.addEventListener(SELECT_PROJECT_EVENT, onSelectProject)
+    return () => window.removeEventListener(SELECT_PROJECT_EVENT, onSelectProject)
+  }, [projects])
+
   // Preload adjacent project thumbnails once user reaches Project section for 0ms switching
   useEffect(() => {
     if (!isInView && activeSection !== "project") return
@@ -367,11 +387,11 @@ export default function ProjectSection() {
             </p>
           </div>
 
-          {/* Mobile Project Tabs (< 768px) */}
+          {/* Mobile Project Tabs (< 768px) with soft right-edge fade cue */}
           <div
             role="tablist"
             aria-label={t("allProjects")}
-            className="experience-company-carousel -mx-1 mb-2 flex shrink-0 gap-1.5 overflow-x-auto px-1 sm:mb-2.5 md:hidden"
+            className="experience-company-carousel -mx-1 mb-2 flex shrink-0 gap-1.5 overflow-x-auto px-1 pr-8 [mask-image:linear-gradient(to_right,black_0%,black_86%,transparent_100%)] sm:mb-2.5 md:hidden"
           >
             {projects.map((project, index) => {
               const isActive = index === safeIndex

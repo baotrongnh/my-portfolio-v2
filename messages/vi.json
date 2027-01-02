@@ -2,15 +2,13 @@
   "HomePage": {
     "title": "Xin chào thế giới!",
     "myName": "Bảo Trọng",
-    "hi": "Xin chào",
-    "i'm": "Mình là",
-    "role": "Full-stack Developer",
-    "description": "Tốt nghiệp Kỹ thuật phần mềm tại FPT University với kinh nghiệm thực tế trong phát triển web full-stack bằng ReactJS, Next.js, Node.js và NestJS.",
-    "hireMe": "Khám phá thêm",
+    "greeting": "Xin chào, mình là",
+    "description": "Tốt nghiệp Kỹ thuật phần mềm tại FPT University — mình thích xây dựng những sản phẩm web mượt mà, dễ dùng với ReactJS, Next.js, Node.js và NestJS.",
     "splashEnter": "Nhấn để vào",
     "github": "GitHub",
-    "scroll": "Cuộn",
+    "scroll": "Cuộn xuống",
     "languages": "Ngôn ngữ",
+    "viewShots": "Xem ảnh chụp",
     "modes": {
       "tech": "Tech",
       "music": "Âm nhạc",
@@ -21,99 +19,134 @@
       "laptop": {
         "titlePrefix": "Full-stack",
         "titleHighlight": "Developer",
-        "description": "Tốt nghiệp Kỹ thuật phần mềm tại FPT University với kinh nghiệm thực tế trong phát triển web full-stack bằng ReactJS, Next.js, Node.js và NestJS."
+        "description": "Tốt nghiệp Kỹ thuật phần mềm tại FPT University — mình rất thích làm web full-stack chỉn chu, dễ dùng với ReactJS, Next.js, Node.js và NestJS."
       },
       "audit": {
         "titlePrefix": "IT",
         "titleHighlight": "Auditor",
-        "description": "Đánh giá kiểm soát hệ thống công nghệ thông tin (ITGC), quy trình ERP, quản trị rủi ro và đảm bảo tính toàn vẹn dữ liệu doanh nghiệp."
+        "description": "Một lĩnh vực mới mình đang hào hứng thử sức và trải nghiệm — tìm hiểu cách giữ cho hệ thống công nghệ doanh nghiệp vận hành an toàn, minh bạch. Sẽ sớm chia sẻ thêm nhé!"
       },
       "piano": {
         "titlePrefix": "Sở thích",
         "titleHighlight": "Piano",
-        "description": "Mình có sở thích chơi piano — thả lỏng cùng những giai điệu nhẹ nhàng để tìm lại cân bằng và nguồn cảm hứng sáng tạo."
+        "description": "Chơi piano là cách mình thư giãn sau giờ code — vài giai điệu nhẹ nhàng giúp lấy lại năng lượng và cảm hứng sáng tạo."
       },
       "guitar": {
         "titlePrefix": "Sở thích",
         "titleHighlight": "Guitar",
-        "description": "Mình có sở thích chơi guitar acoustic, gảy những hợp âm mộc mạc và đệm hát vào những lúc thư giãn."
+        "description": "Mình hay ôm đàn guitar acoustic gảy vài hợp âm mộc mạc mỗi khi muốn tạm rời bàn phím để nghỉ ngơi."
       },
       "flute": {
         "titlePrefix": "Sở thích",
         "titleHighlight": "Sáo trúc",
-        "description": "Mình có sở thích thổi sáo — yêu chất âm mộc mạc, bay bổng và sự tĩnh tại trong từng giai điệu."
+        "description": "Mình thích tiếng sáo mộc mạc, bay bổng — thổi vài khúc nhạc giúp đầu óc nhẹ nhàng và bình yên hơn hẳn."
       },
       "violin": {
         "titlePrefix": "Sở thích",
         "titleHighlight": "Violin",
-        "description": "Mình có sở thích tập luyện violin, khám phá chiều sâu và cảm xúc tinh tế từ âm sắc cổ điển của 4 dây đàn."
+        "description": "Mình đang tập luyện violin như một sở thích thú vị — bị cuốn hút bởi âm sắc ấm áp và giàu cảm xúc của bốn dây đàn cổ điển."
       },
       "camera": {
         "titlePrefix": "Sở thích",
         "titleHighlight": "Nhiếp ảnh",
-        "description": "Mình có sở thích chụp ảnh — ghi lại ánh sáng, nhịp sống thường ngày và thử nghiệm các sắc màu thị giác qua từng khung hình."
+        "description": "Mình thích cầm máy đi lang thang ghi lại ánh sáng đời thường, khoảnh khắc tự nhiên và thử nghiệm màu sắc qua từng khung hình."
       }
     }
   },
   "AboutSection": {
-    "eyebrow": "Về mình",
-    "titlePrefix": "Mình là",
-    "downloadCv": "Tải CV"
+    "titlePrefix": "Chào bạn, mình là",
+    "viewCv": "Xem CV",
+    "downloadCv": "Tải CV",
+    "cvModalTitle": "Hồ sơ năng lực (CV)",
+    "cvModalSubtitle": "Nguyễn Huỳnh Bảo Trọng · Software Engineer",
+    "openInNewTab": "Mở tab mới",
+    "cvMobileHint": "Nếu trình duyệt điện thoại không hiện sẵn bản xem trước PDF, bạn có thể mở tab mới hoặc tải về xem ngay nhé."
   },
   "ExperienceSection": {
-    "eyebrow": "Kinh nghiệm làm việc",
-    "title": "Hành trình nghề nghiệp",
+    "title": "Hành trình",
     "titleHighlight": "đến nay",
-    "description": "Kinh nghiệm phát triển web full-stack với giao diện, API, cơ sở dữ liệu và IoT.",
+    "description": "Những môi trường, vai trò và cả những chương mới thú vị mà mình có cơ hội học hỏi và trải nghiệm.",
     "experienceTitle": "Cột mốc nghề nghiệp",
     "viewDetails": "Xem toàn cảnh",
-    "responsibilities": "Trách nhiệm chính",
+    "responsibilities": "Mình làm gì ở đây",
     "technologies": "Công nghệ sử dụng",
     "currentBadge": "Hiện tại",
     "previous": "Trước",
     "next": "Tiếp",
-    "rolesCount": "{count} vị trí",
-    "visitCompany": "Trang web",
-    "stepHint": "Nhấn mũi tên hoặc chọn từng cột mốc"
+    "rolesCount": "{count} cột mốc"
+  },
+  "SkillSection": {
+    "usedIn": "Đã dùng trong {count} dự án",
+    "jumpHint": "Xem dự án",
+    "clearFilter": "Đóng",
+    "exploringBadge": "Đang khám phá"
   },
   "ProjectSection": {
     "title": "Dự án",
     "titleHighlight": "Nổi bật",
-    "description": "Lựa chọn các dự án phản ánh kinh nghiệm full-stack, khả năng giải quyết vấn đề thực tế và đóng góp sản phẩm.",
+    "description": "Một vài sản phẩm mình rất tâm đắc — từ nền tảng căn hộ thông minh IoT, mạng xã hội nhiếp ảnh cho đến web game sự kiện.",
     "preview": "Xem trước dự án",
-    "liveDemo": "Demo",
+    "liveDemo": "Xem Demo",
     "githubRepository": "Kho GitHub",
-    "viewMore": "Xem thêm dự án",
     "allProjects": "Tất cả dự án",
-    "allProjectsDescription": "Xem chi tiết từng dự án, vai trò, công nghệ sử dụng và liên kết.",
+    "allProjectsDescription": "Xem nhanh tất cả dự án, vai trò của mình, công nghệ đã dùng và đường dẫn trải nghiệm.",
     "viewProject": "Xem chi tiết dự án",
-    "backToProjects": "Quay lại tất cả dự án",
+    "backToProjects": "Quay lại danh sách",
     "technologies": "Công nghệ"
   },
   "ContactSection": {
-    "titlePrefix": "Hãy",
-    "titleHighlight": "Kết nối",
-    "description": "Sẵn sàng cho các cơ hội hợp tác hoặc một cuộc trò chuyện thân thiện về việc xây dựng sản phẩm kỹ thuật số có ý nghĩa.",
+    "titlePrefix": "Cùng",
+    "titleHighlight": "Trò chuyện",
+    "description": "Mình luôn vui vẻ đón nhận những cơ hội mới, dự án thú vị hay đơn giản là một cuộc trò chuyện về công nghệ, âm nhạc và nhiếp ảnh!",
     "email": "Email",
     "location": "Địa điểm",
-    "locationValue": "Thành phố Hồ Chí Minh, Việt Nam",
+    "locationValue": "TP. Hồ Chí Minh, Việt Nam",
     "phone": "Điện thoại",
-    "sendMessage": "Gửi tin nhắn",
-    "name": "Tên",
+    "copy": "Sao chép",
+    "copied": "Đã sao chép",
+    "sendMessage": "Gửi lời nhắn cho mình",
+    "name": "Tên của bạn",
     "namePlaceholder": "Nguyễn Văn A",
     "emailPlaceholder": "ban@example.com",
-    "message": "Tin nhắn",
-    "messagePlaceholder": "Tôi có thể giúp gì cho bạn?",
-    "submit": "Gửi tin nhắn",
+    "message": "Lời nhắn",
+    "messagePlaceholder": "Chào Trọng, mình muốn trao đổi về...",
+    "submit": "Gửi lời nhắn",
     "credits": "Bản quyền 3D",
     "creditsTitle": "Nguồn & Giấy phép mô hình 3D",
-    "creditsDescription": "Các mô hình 3D nguồn mở đã được nén tối ưu Meshopt & WebP cho web. Toàn bộ hiệu ứng âm thanh tương tác được tổng hợp trực tiếp bằng Web Audio API.",
+    "creditsDescription": "Các mô hình 3D nguồn mở đã được nén tối ưu Meshopt & WebP cho web.",
     "creditsDisclaimer": "Portfolio cá nhân phi thương mại. Apple, MacBook, Sony và Alpha là nhãn hiệu thuộc quyền sở hữu của các chủ sở hữu tương ứng."
+  },
+  "CommandPalette": {
+    "trigger": "Mở nhanh",
+    "placeholder": "Tìm mục muốn đến, model 3D hoặc thao tác nhanh...",
+    "empty": "Chưa tìm thấy mục phù hợp — thử từ khóa khác nhé!",
+    "groups": {
+      "sections": "Các mục trên trang",
+      "studio": "Phòng 3D & Chế độ",
+      "actions": "Thao tác nhanh"
+    },
+    "actions": {
+      "viewCv": "Xem trước CV (PDF)",
+      "downloadCv": "Tải xuống CV",
+      "copyEmail": "Sao chép Email",
+      "emailCopied": "Đã sao chép Email!",
+      "toggleLanguage": "Chuyển sang English",
+      "openGallery": "Mở bộ ảnh Sony α7 IV"
+    },
+    "models": {
+      "laptop": "Tech · MacBook Pro (Full-stack)",
+      "audit": "Tech · IT Auditor (Lĩnh vực mới)",
+      "piano": "Âm nhạc · Đàn Grand Piano",
+      "guitar": "Âm nhạc · Đàn Guitar Acoustic",
+      "flute": "Âm nhạc · Sáo gỗ",
+      "violin": "Âm nhạc · Đàn Violin",
+      "camera": "Nhiếp ảnh · Sony α7 IV"
+    }
   },
   "Dock": {
     "home": "Trang chủ",
-    "about": "Giới thiệu",
-    "experience": "Kinh nghiệm",
+    "about": "Về mình",
+    "experience": "Hành trình",
     "skills": "Kỹ năng",
     "projects": "Dự án",
     "contact": "Liên hệ",

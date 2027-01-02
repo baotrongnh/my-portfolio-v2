@@ -9,6 +9,7 @@ const eslintConfig = [
     'node_modules/**',
     '.next/**',
     '.agents/**',
+    'public/**',
     'out/**',
     'build/**',
     'next-env.d.ts',

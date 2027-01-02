@@ -2,15 +2,13 @@
   "HomePage": {
     "title": "Hello world!",
     "myName": "Bao Trong",
-    "hi": "Hi",
-    "i'm": "I'm",
-    "role": "Full-stack Developer",
-    "description": "Software Engineering graduate from FPT University with hands-on experience in full-stack web development using ReactJS, Next.js, Node.js, and NestJS.",
-    "hireMe": "Explore more",
+    "greeting": "Hi, I'm",
+    "description": "Software Engineering graduate from FPT University who loves building clean, responsive web apps with React, Next.js, Node.js, and NestJS.",
     "splashEnter": "Click to enter",
     "github": "GitHub",
     "scroll": "Scroll",
     "languages": "Languages",
+    "viewShots": "View Shots",
     "modes": {
       "tech": "Tech",
       "music": "Music",
@@ -21,94 +19,129 @@
       "laptop": {
         "titlePrefix": "Full-stack",
         "titleHighlight": "Developer",
-        "description": "Software Engineering graduate from FPT University with hands-on experience in full-stack web development using ReactJS, Next.js, Node.js, and NestJS."
+        "description": "FPT University Software Engineering grad who enjoys crafting responsive, reliable web apps with React, Next.js, Node.js, and NestJS."
       },
       "audit": {
         "titlePrefix": "IT",
         "titleHighlight": "Auditor",
-        "description": "Evaluating IT general controls (ITGC), ERP workflows, access governance, and system integrity to keep enterprise operations reliable."
+        "description": "A brand-new field I'm excited to explore and try my hand at — learning how enterprise systems stay safe, clean, and dependable. More to share soon!"
       },
       "piano": {
         "titlePrefix": "Piano",
         "titleHighlight": "Hobby",
-        "description": "Playing piano is one of my hobbies — unwinding with quiet melodies to recharge focus and creative rhythm."
+        "description": "Playing piano is one of my favorite ways to unwind — slow melodies help me recharge focus and keep a calm creative rhythm."
       },
       "guitar": {
         "titlePrefix": "Guitar",
         "titleHighlight": "Hobby",
-        "description": "Playing acoustic guitar is one of my hobbies — strumming warm chords and relaxed melodies whenever I step away from code."
+        "description": "Acoustic guitar is my go-to break from the keyboard — strumming warm chords and easygoing tunes whenever I step away from code."
       },
       "flute": {
         "titlePrefix": "Flute",
         "titleHighlight": "Hobby",
-        "description": "Playing the flute is one of my hobbies — drawn to its clear, airy tone and the calm focus behind every breath."
+        "description": "I enjoy playing the flute for its clear, airy sound and the quiet focus behind every breath."
       },
       "violin": {
         "titlePrefix": "Violin",
         "titleHighlight": "Hobby",
-        "description": "Practicing the violin is one of my hobbies — exploring the expressive warmth and classic resonance of four acoustic strings."
+        "description": "Practicing the violin is a hobby I really enjoy — discovering the warmth and expressive feel of four acoustic strings."
       },
       "camera": {
         "titlePrefix": "Photography",
         "titleHighlight": "Hobby",
-        "description": "Photography is one of my hobbies — framing everyday light, candid street moments, and crafting color tones behind the lens."
+        "description": "Photography is one of my favorite hobbies — catching everyday light, candid street moments, and playful color tones behind the lens."
       }
     }
   },
   "AboutSection": {
-    "eyebrow": "About me",
-    "titlePrefix": "I'm",
-    "downloadCv": "Download CV"
+    "titlePrefix": "Hey, I'm",
+    "viewCv": "View CV",
+    "downloadCv": "Download CV",
+    "cvModalTitle": "Curriculum Vitae",
+    "cvModalSubtitle": "Nguyen Huynh Bao Trong · Software Engineer",
+    "openInNewTab": "Open in new tab",
+    "cvMobileHint": "If your mobile browser doesn't preview PDFs inline, tap below to open or download it directly."
   },
   "ExperienceSection": {
-    "eyebrow": "Work Experience",
-    "title": "Career journey",
+    "title": "My journey",
     "titleHighlight": "so far",
-    "description": "Full-stack web development experience across frontend interfaces, APIs, databases, and IoT.",
+    "description": "A look at the teams, roles, and new chapters I've been lucky to learn and grow with.",
     "experienceTitle": "Career timeline",
     "viewDetails": "Full view",
-    "responsibilities": "Key responsibilities",
-    "technologies": "Technologies",
+    "responsibilities": "What I work on",
+    "technologies": "Tools & Tech",
     "currentBadge": "Current",
     "previous": "Previous",
     "next": "Next",
-    "rolesCount": "{count, plural, =1 {1 role} other {# roles}}",
-    "visitCompany": "Visit website",
-    "stepHint": "Use arrows or click a chapter"
+    "rolesCount": "{count, plural, =1 {1 chapter} other {# chapters}}"
+  },
+  "SkillSection": {
+    "usedIn": "Used in {count, plural, =1 {1 project} other {# projects}}",
+    "jumpHint": "Jump to project",
+    "clearFilter": "Close",
+    "exploringBadge": "Exploring"
   },
   "ProjectSection": {
     "title": "Featured",
     "titleHighlight": "Projects",
-    "description": "A selection of projects that reflect my full-stack development experience, practical problem solving, and product impact.",
+    "description": "A few projects I've enjoyed building — from IoT smart-living apps and photo marketplaces to festive event games.",
     "preview": "Project Preview",
     "liveDemo": "Live Demo",
-    "githubRepository": "GitHub Repository",
-    "viewMore": "View more projects",
+    "githubRepository": "GitHub Repo",
     "allProjects": "All projects",
-    "allProjectsDescription": "Explore each project, its role, technologies, and project link.",
+    "allProjectsDescription": "Browse every project, my role, tech stack, and live links.",
     "viewProject": "View project details",
     "backToProjects": "Back to all projects",
-    "technologies": "Technologies"
+    "technologies": "Tech Stack"
   },
   "ContactSection": {
-    "titlePrefix": "Let's",
-    "titleHighlight": "Connect",
-    "description": "Open for opportunities, collaborations, or a friendly conversation about building meaningful digital products.",
+    "titlePrefix": "Say",
+    "titleHighlight": "Hello",
+    "description": "Always happy to chat about new opportunities, fun collaborations, music, or building something cool together!",
     "email": "Email",
     "location": "Location",
     "locationValue": "Ho Chi Minh City, Vietnam",
     "phone": "Phone",
-    "sendMessage": "Send a message",
-    "name": "Name",
-    "namePlaceholder": "John Doe",
-    "emailPlaceholder": "john@example.com",
+    "copy": "Copy",
+    "copied": "Copied",
+    "sendMessage": "Drop me a note",
+    "name": "Your name",
+    "namePlaceholder": "Alex Nguyen",
+    "emailPlaceholder": "you@example.com",
     "message": "Message",
-    "messagePlaceholder": "How can I help you?",
+    "messagePlaceholder": "Say hi or tell me what you're working on...",
     "submit": "Send Message",
     "credits": "3D Credits",
     "creditsTitle": "3D Asset Credits & Licenses",
-    "creditsDescription": "Open-licensed 3D models optimized with Meshopt & WebP for web performance. All interactive sound effects are synthesized via Web Audio API.",
+    "creditsDescription": "Open-licensed 3D models optimized with Meshopt & WebP for smooth web performance.",
     "creditsDisclaimer": "Personal non-commercial portfolio. Apple, MacBook, Sony, and Alpha are trademarks of their respective owners."
+  },
+  "CommandPalette": {
+    "trigger": "Quick menu",
+    "placeholder": "Jump to a section, 3D model, or quick action...",
+    "empty": "Nothing matches that — try another keyword!",
+    "groups": {
+      "sections": "Sections",
+      "studio": "3D Studio & Modes",
+      "actions": "Quick Actions"
+    },
+    "actions": {
+      "viewCv": "Preview CV (PDF)",
+      "downloadCv": "Download CV",
+      "copyEmail": "Copy email address",
+      "emailCopied": "Email copied!",
+      "toggleLanguage": "Switch to Tiếng Việt",
+      "openGallery": "Open Photo Gallery"
+    },
+    "models": {
+      "laptop": "Tech · MacBook Pro (Full-stack)",
+      "audit": "Tech · IT Auditor (New Chapter)",
+      "piano": "Music · Grand Piano",
+      "guitar": "Music · Acoustic Guitar",
+      "flute": "Music · Wooden Flute",
+      "violin": "Music · Violin",
+      "camera": "Photo · Sony α7 IV"
+    }
   },
   "Dock": {
     "home": "Home",

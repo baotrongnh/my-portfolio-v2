@@ -127,9 +127,17 @@ export function BackgroundMusic() {
 
   // Try to start background music on first user interaction (unless an instrument started first)
   useEffect(() => {
+    const cleanupListeners = () => {
+      window.removeEventListener("click", handleInteraction)
+      window.removeEventListener("keydown", handleInteraction)
+      window.removeEventListener("touchstart", handleInteraction)
+      window.removeEventListener("scroll", handleInteraction)
+    }
+
     const handleInteraction = () => {
       if (hasInteractedRef.current) return
       hasInteractedRef.current = true
+      cleanupListeners()
 
       if (suppressedByInstrumentRef.current) {
         shouldResumeAfterInstrumentRef.current = !savedMuteRef.current
@@ -154,15 +162,10 @@ export function BackgroundMusic() {
 
     window.addEventListener("click", handleInteraction, { once: true })
     window.addEventListener("keydown", handleInteraction, { once: true })
-    window.addEventListener("touchstart", handleInteraction, { once: true })
-    window.addEventListener("scroll", handleInteraction, { once: true })
+    window.addEventListener("touchstart", handleInteraction, { once: true, passive: true })
+    window.addEventListener("scroll", handleInteraction, { once: true, passive: true })
 
-    return () => {
-      window.removeEventListener("click", handleInteraction)
-      window.removeEventListener("keydown", handleInteraction)
-      window.removeEventListener("touchstart", handleInteraction)
-      window.removeEventListener("scroll", handleInteraction)
-    }
+    return cleanupListeners
   }, [])
 
   const toggleMute = useCallback(() => {

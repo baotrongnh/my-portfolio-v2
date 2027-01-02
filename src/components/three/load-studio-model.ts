@@ -7,16 +7,18 @@ import type { InstrumentModelId, LiveAudioLevels } from "@/lib/studio-audio"
 import {
   createAuditCardTexture,
   createMacBookScreenTexture,
+  createSonyLcdController,
+  type SonyLcdController,
 } from "./studio-textures"
 
-export const MODEL_GLB_URLS: Record<HeroModelId, readonly string[]> = {
+const MODEL_GLB_URLS: Record<HeroModelId, readonly string[]> = {
   laptop: ["/models/macbook.glb"],
   audit: ["/models/audit.glb"],
   piano: ["/models/piano.glb"],
   guitar: ["/models/guitar.glb"],
   flute: ["/models/flute.glb"],
   violin: ["/models/violin.glb", "/models/violin-bow.glb"],
-  camera: ["/models/sony.glb"],
+  camera: ["/models/sony.glb?v=3"],
 }
 
 // Deduplicated in-memory GLB ArrayBuffer cache so each asset downloads at most once
@@ -26,7 +28,7 @@ const glbBufferCache = new Map<string, Promise<ArrayBuffer>>()
  * Prefetches a GLB file over the network thread into RAM without touching WebGL or the main thread.
  * Safe to invoke during the splash animation, on idle, or on hover/focus of mode/model switches.
  */
-export function prefetchGlb(url: string): Promise<ArrayBuffer> {
+function prefetchGlb(url: string): Promise<ArrayBuffer> {
   const cached = glbBufferCache.get(url)
   if (cached) return cached
 
@@ -82,6 +84,7 @@ export interface LoadedStudioModel {
   group: import("three").Group
   pickMeshes: Array<import("three").Object3D>
   shadowY: number
+  sonyLcd?: SonyLcdController
   update: (
     dt: number,
     elapsed: number,
@@ -1019,12 +1022,69 @@ export function createStudioModelLoader(
       }
     }
 
-    // ─── 7. Sony Alpha A7 IV Mirrorless Camera ───
-    const gltf = await loadGlb("/models/sony.glb")
+    // ─── 7. Sony Alpha 3 Mirrorless Camera + Live Back LCD Screen ───
+    const gltf = await loadGlb("/models/sony.glb?v=3")
     const scene = gltf.scene
-    enhanceGlbMaterials(scene, 1.28)
+    enhanceGlbMaterials(scene, 1.05)
 
-    const { wrapper, shadowY } = normalizeModelToStage(THREE, scene, 1.82)
+    // 1.66 stage radius keeps full 360° sideways orbits cleanly unclipped inside the Hero column
+    const { wrapper, shadowY } = normalizeModelToStage(THREE, scene, 1.66)
+
+    // Mount flush 3:2 Sony Alpha LCD display centered inside the measured rear screen frame
+    // (raw rear LCD plane z=-15.2, X[-2.36..+10.57], Y[1.53..11.61])
+    const sonyLcd = createSonyLcdController(THREE, false)
+    trackTex(sonyLcd.texture)
+
+    const lcdGroup = new THREE.Group()
+    lcdGroup.position.set(0.318, -0.232, -1.268)
+    lcdGroup.rotation.y = Math.PI // faces -Z cleanly (unmirrored when camera rotates 180°!)
+
+    // Thin matte-black Sony articulating LCD bezel frame matching the rear recess
+    const bezelMesh = new THREE.Mesh(
+      trackGeo(new THREE.PlaneGeometry(1.115, 0.77)),
+      trackMat(
+        new THREE.MeshStandardMaterial({
+          color: 0x090a0e,
+          roughness: 0.34,
+          metalness: 0.2,
+        }),
+      ),
+    )
+    bezelMesh.position.z = -0.003
+    lcdGroup.add(bezelMesh)
+
+    // Live crisp 3:2 LCD photo screen (toneMapped: false preserves true photo colors!)
+    const lcdScreenMat = trackMat(
+      new THREE.MeshBasicMaterial({
+        map: sonyLcd.texture,
+        toneMapped: false,
+      }),
+    )
+    const lcdScreen = new THREE.Mesh(
+      trackGeo(new THREE.PlaneGeometry(1.065, 0.71)),
+      lcdScreenMat,
+    )
+    lcdScreen.position.z = 0.002
+    lcdGroup.add(lcdScreen)
+
+    // Subtle shutter blink overlay on LCD when snapping a new shot
+    const lcdBlinkMat = trackMat(
+      new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+      }),
+    )
+    const lcdBlink = new THREE.Mesh(
+      trackGeo(new THREE.PlaneGeometry(1.065, 0.71)),
+      lcdBlinkMat,
+    )
+    lcdBlink.position.z = 0.005
+    lcdGroup.add(lcdBlink)
+
+    wrapper.add(lcdGroup)
+
     const pickMeshes = collectPickMeshes(wrapper, "camera")
 
     const flashLight = new THREE.PointLight(0xd1fae5, 0, 12)
@@ -1035,17 +1095,20 @@ export function createStudioModelLoader(
       group: wrapper,
       pickMeshes,
       shadowY,
+      sonyLcd,
       update(dt, _elapsed, _now, _shouldAnimate, pulse) {
         const p = pulse.cameraShutterPulse
         const k = expDamp(12, dt)
         if (p > 0.005) {
           const flashBurst = Math.pow(p, 2.8)
           flashLight.intensity = flashBurst * 12
-          wrapper.position.z = -Math.sin(p * Math.PI) * 0.08
-          wrapper.rotation.x = -Math.sin(p * Math.PI) * 0.04
+          lcdBlinkMat.opacity = flashBurst * 0.42
+          wrapper.position.z = -Math.sin(p * Math.PI) * 0.06
+          wrapper.rotation.x = -Math.sin(p * Math.PI) * 0.03
           return p
         }
         flashLight.intensity = 0
+        lcdBlinkMat.opacity = 0
         wrapper.position.z += (0 - wrapper.position.z) * k
         wrapper.rotation.x += (0 - wrapper.rotation.x) * k
         return 0
