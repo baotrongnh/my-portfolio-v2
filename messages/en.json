@@ -59,8 +59,7 @@
     "downloadCv": "Download CV",
     "cvModalTitle": "Curriculum Vitae",
     "cvModalSubtitle": "Nguyen Huynh Bao Trong · Software Engineer",
-    "openInNewTab": "Open in new tab",
-    "cvMobileHint": "If your mobile browser doesn't preview PDFs inline, tap below to open or download it directly."
+    "openInNewTab": "Open in new tab"
   },
   "ExperienceSection": {
     "title": "My journey",

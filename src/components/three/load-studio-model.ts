@@ -66,6 +66,7 @@ export function prefetchHeroModel(modelId: HeroModelId): void {
 
 export interface StudioBuildContext {
   THREE: typeof import("three")
+  maxAnisotropy: number
   trackGeo: <T extends import("three").BufferGeometry>(g: T) => T
   trackMat: <T extends import("three").Material>(m: T) => T
   trackTex: <T extends import("three").Texture>(t: T) => T
@@ -75,6 +76,7 @@ export interface StudioPulseState {
   codeBuildPulse: number
   auditScanPulse: number
   cameraShutterPulse: number
+  lightScale: number
   playingInstrument: InstrumentModelId | null
   audioLevels: LiveAudioLevels
   choreography: ChoreographyFrame
@@ -166,6 +168,7 @@ function collectPickMeshes(
 function enhanceGlbMaterials(
   scene: import("three").Object3D,
   envIntensity = 1.0,
+  maxAnisotropy = 4,
 ) {
   const seen = new Set<import("three").Material>()
   scene.traverse((obj) => {
@@ -176,7 +179,20 @@ function enhanceGlbMaterials(
       if (!m || seen.has(m)) return
       seen.add(m)
       if ("envMapIntensity" in m) {
-        ;(m as import("three").MeshStandardMaterial).envMapIntensity = envIntensity
+        const std = m as import("three").MeshStandardMaterial
+        std.envMapIntensity = envIntensity
+        const maps = [
+          std.map,
+          std.normalMap,
+          std.roughnessMap,
+          std.metalnessMap,
+          std.emissiveMap,
+        ]
+        maps.forEach((tex) => {
+          if (tex) {
+            tex.anisotropy = Math.max(tex.anisotropy || 1, maxAnisotropy)
+          }
+        })
       }
     })
   })
@@ -188,7 +204,7 @@ export function createStudioModelLoader(
   ctx: StudioBuildContext,
   gltfLoader: import("three/examples/jsm/loaders/GLTFLoader.js").GLTFLoader,
 ) {
-  const { THREE, trackGeo, trackMat, trackTex } = ctx
+  const { THREE, maxAnisotropy, trackGeo, trackMat, trackTex } = ctx
 
   const loadGlb = async (url: string) => {
     const buffer = await prefetchGlb(url)
@@ -206,9 +222,10 @@ export function createStudioModelLoader(
     if (modelId === "laptop") {
       const gltf = await loadGlb("/models/macbook.glb")
       const scene = gltf.scene
-      enhanceGlbMaterials(scene, 0.95)
+      enhanceGlbMaterials(scene, 0.95, maxAnisotropy)
 
       const screenTexDefault = trackTex(createMacBookScreenTexture(THREE, false))
+      screenTexDefault.anisotropy = maxAnisotropy
       let screenTexBuild: import("three").CanvasTexture | null = null
 
       const screenMesh = scene.getObjectByName("Screen") as
@@ -243,15 +260,17 @@ export function createStudioModelLoader(
         shadowY,
         update(dt, _elapsed, _now, _shouldAnimate, pulse) {
           const p = pulse.codeBuildPulse
+          const ls = pulse.lightScale
           if (p > 0.01) {
             if (!screenTexBuild) {
               screenTexBuild = trackTex(createMacBookScreenTexture(THREE, true))
+              screenTexBuild.anisotropy = maxAnisotropy
             }
             if (screenMat.map !== screenTexBuild) {
               screenMat.map = screenTexBuild
               screenMat.needsUpdate = true
             }
-            screenGlow.intensity = 0.85 + p * 1.5
+            screenGlow.intensity = (0.85 + p * 1.5) * ls
             if (lidPivot) {
               lidPivot.rotation.x = Math.sin(p * Math.PI) * 0.055
             }
@@ -261,7 +280,7 @@ export function createStudioModelLoader(
             screenMat.map = screenTexDefault
             screenMat.needsUpdate = true
           }
-          screenGlow.intensity = 0.85
+          screenGlow.intensity = 0.85 * ls
           if (lidPivot) {
             lidPivot.rotation.x += (0 - lidPivot.rotation.x) * expDamp(10, dt)
           }
@@ -274,7 +293,7 @@ export function createStudioModelLoader(
     if (modelId === "audit") {
       const gltf = await loadGlb("/models/audit.glb")
       const scene = gltf.scene
-      enhanceGlbMaterials(scene, 1.25)
+      enhanceGlbMaterials(scene, 1.25, maxAnisotropy)
 
       const { wrapper: normServer } = normalizeModelToStage(THREE, scene, 1.56)
 
@@ -302,6 +321,7 @@ export function createStudioModelLoader(
           { label: "Privilege Review", status: "PASS ✓" },
         ]),
       )
+      cardTex1.anisotropy = maxAnisotropy
       const cardTex2 = trackTex(
         createAuditCardTexture(THREE, "ERP · INTEGRITY", [
           { label: "Change Management", status: "PASS ✓" },
@@ -309,6 +329,7 @@ export function createStudioModelLoader(
           { label: "Data Backup SLA", status: "PASS ✓" },
         ]),
       )
+      cardTex2.anisotropy = maxAnisotropy
       const cardGeo = trackGeo(new THREE.PlaneGeometry(1.12, 0.7))
       const card1 = new THREE.Mesh(
         cardGeo,
@@ -352,12 +373,15 @@ export function createStudioModelLoader(
         shadowY,
         update(dt, _elapsed, _now, shouldAnimate, pulse) {
           const p = pulse.auditScanPulse
+          const ls = pulse.lightScale
           if (shouldAnimate || p > 0.005) {
             scanPhase += dt * (1.45 + p * 6.5)
             scanRing.position.y = Math.sin(scanPhase) * 1.1
             scanMat.opacity = 0.42 + p * 0.55
-            scanLight.intensity = 0.9 + p * 2.4
+            scanLight.intensity = (0.9 + p * 2.4) * ls
             scanLight.position.y = scanRing.position.y
+          } else {
+            scanLight.intensity = 0.9 * ls
           }
           return p
         },
@@ -368,7 +392,7 @@ export function createStudioModelLoader(
     if (modelId === "piano") {
       const gltf = await loadGlb("/models/piano.glb")
       const scene = gltf.scene
-      enhanceGlbMaterials(scene, 1.25)
+      enhanceGlbMaterials(scene, 1.25, maxAnisotropy)
 
       const { wrapper: normPiano, shadowY } = normalizeModelToStage(
         THREE,
@@ -450,7 +474,7 @@ export function createStudioModelLoader(
             const handX = (c.pitch - 0.5) * 1.15
             harmonicLight.position.x += (handX - harmonicLight.position.x) * expDamp(10, dt)
             harmonicLight.intensity +=
-              (active * (0.85 + c.energy * 2.4 + c.onsetImpulse * 1.1) -
+              (active * (0.85 + c.energy * 2.4 + c.onsetImpulse * 1.1) * pulse.lightScale -
                 harmonicLight.intensity) *
               expDamp(12, dt)
 
@@ -527,7 +551,7 @@ export function createStudioModelLoader(
     if (modelId === "guitar") {
       const gltf = await loadGlb("/models/guitar.glb")
       const scene = gltf.scene
-      enhanceGlbMaterials(scene, 1.05)
+      enhanceGlbMaterials(scene, 1.05, maxAnisotropy)
 
       scene.rotation.x = Math.PI / 2
 
@@ -647,7 +671,7 @@ export function createStudioModelLoader(
               (active * c.onsetImpulse * 0.024 * c.energy - perfGroup.position.y) * k
 
             strumLight.intensity +=
-              (active * (0.65 + c.energy * 1.9 + c.onsetImpulse * 2.1) -
+              (active * (0.65 + c.energy * 1.9 + c.onsetImpulse * 2.1) * pulse.lightScale -
                 strumLight.intensity) *
               expDamp(16, dt)
 
@@ -697,7 +721,7 @@ export function createStudioModelLoader(
     if (modelId === "flute") {
       const gltf = await loadGlb("/models/flute.glb")
       const scene = gltf.scene
-      enhanceGlbMaterials(scene, 1.15)
+      enhanceGlbMaterials(scene, 1.15, maxAnisotropy)
 
       // Normalize along native X-axis (length = 3.76, wood tube radius ≈ 0.081, carved holes face +Y)
       const { wrapper: normFlute } = normalizeModelToStage(THREE, scene, 1.88)
@@ -779,7 +803,7 @@ export function createStudioModelLoader(
             perfGroup.position.y += (targetLiftY - perfGroup.position.y) * k
 
             breathLight.intensity +=
-              (active * (0.65 + c.energy * 2.1 + c.onsetImpulse * 0.8) -
+              (active * (0.65 + c.energy * 2.1 + c.onsetImpulse * 0.8) * pulse.lightScale -
                 breathLight.intensity) *
               expDamp(12, dt)
 
@@ -841,7 +865,7 @@ export function createStudioModelLoader(
         loadGlb("/models/violin-bow.glb"),
       ])
       const scene = violinGltf.scene
-      enhanceGlbMaterials(scene, 1.15)
+      enhanceGlbMaterials(scene, 1.15, maxAnisotropy)
       // Stand violin upright (scroll at +Y, body at -Y, bridge & strings facing +Z camera)
       scene.rotation.x = Math.PI / 2
 
@@ -855,7 +879,7 @@ export function createStudioModelLoader(
 
       // Real 3D sculpted Violin Bow (frog left -X, tip right +X, horsehair kissing the 4 strings along -Z)
       const bowScene = bowGltf.scene
-      enhanceGlbMaterials(bowScene, 1.1)
+      enhanceGlbMaterials(bowScene, 1.1, maxAnisotropy)
       const bowOrient = new THREE.Group()
       bowScene.rotation.y = -Math.PI / 2 // Z length -> X horizontal (frog at -X, tip at +X)
       bowOrient.add(bowScene)
@@ -984,7 +1008,7 @@ export function createStudioModelLoader(
             posed.rotation.x += (soloistX - posed.rotation.x) * k
 
             bowLight.intensity +=
-              (active * (0.75 + c.energy * 2.1 + c.onsetImpulse * 0.7) -
+              (active * (0.75 + c.energy * 2.1 + c.onsetImpulse * 0.7) * pulse.lightScale -
                 bowLight.intensity) *
               expDamp(10, dt)
             violinRing.scale.setScalar(0.74 + bowT * 1.4)
@@ -1025,7 +1049,7 @@ export function createStudioModelLoader(
     // ─── 7. Sony Alpha 3 Mirrorless Camera + Live Back LCD Screen ───
     const gltf = await loadGlb("/models/sony.glb?v=3")
     const scene = gltf.scene
-    enhanceGlbMaterials(scene, 1.05)
+    enhanceGlbMaterials(scene, 1.05, maxAnisotropy)
 
     // 1.66 stage radius keeps full 360° sideways orbits cleanly unclipped inside the Hero column
     const { wrapper, shadowY } = normalizeModelToStage(THREE, scene, 1.66)
@@ -1101,7 +1125,7 @@ export function createStudioModelLoader(
         const k = expDamp(12, dt)
         if (p > 0.005) {
           const flashBurst = Math.pow(p, 2.8)
-          flashLight.intensity = flashBurst * 12
+          flashLight.intensity = flashBurst * 12 * pulse.lightScale
           lcdBlinkMat.opacity = flashBurst * 0.42
           wrapper.position.z = -Math.sin(p * Math.PI) * 0.06
           wrapper.rotation.x = -Math.sin(p * Math.PI) * 0.03

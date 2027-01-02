@@ -59,8 +59,7 @@
     "downloadCv": "Tải CV",
     "cvModalTitle": "Hồ sơ năng lực (CV)",
     "cvModalSubtitle": "Nguyễn Huỳnh Bảo Trọng · Software Engineer",
-    "openInNewTab": "Mở tab mới",
-    "cvMobileHint": "Nếu trình duyệt điện thoại không hiện sẵn bản xem trước PDF, bạn có thể mở tab mới hoặc tải về xem ngay nhé."
+    "openInNewTab": "Mở tab mới"
   },
   "ExperienceSection": {
     "title": "Hành trình",

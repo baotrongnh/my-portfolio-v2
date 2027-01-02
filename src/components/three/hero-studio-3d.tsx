@@ -229,6 +229,7 @@ export function HeroStudio3D({
       codeBuildPulse: 0,
       auditScanPulse: 0,
       cameraShutterPulse: 0,
+      lightScale: 1,
       playingInstrument: null,
       audioLevels: ZERO_AUDIO_LEVELS,
       choreography: IDLE_CHOREOGRAPHY,
@@ -577,9 +578,7 @@ export function HeroStudio3D({
           alpha: true,
           powerPreference: "high-performance",
         })
-        renderer.setPixelRatio(
-          Math.min(window.devicePixelRatio || 1, isMobileViewport() ? 1.75 : 2),
-        )
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
         renderer.setSize(width, height, false)
         renderer.toneMapping = THREE.ACESFilmicToneMapping
         renderer.toneMappingExposure = 1.22
@@ -623,9 +622,9 @@ export function HeroStudio3D({
         }
 
         const cornerMetrics: CornerAnchorMetrics = {
-          cx: width - (width >= 768 ? 58 : 40),
-          cy: height - (width >= 768 ? 54 : 36),
-          size: width >= 768 ? 76 : 54,
+          cx: width - (width >= 768 ? 62 : 42),
+          cy: height - (width >= 768 ? 58 : 38),
+          size: width >= 768 ? 84 : 60,
         }
 
         const deckEl = document.getElementById("top")
@@ -659,9 +658,9 @@ export function HeroStudio3D({
             }
           }
           const isDesktop = window.innerWidth >= 768
-          cornerMetrics.size = isDesktop ? 76 : 54
-          cornerMetrics.cx = window.innerWidth - (isDesktop ? 58 : 40)
-          cornerMetrics.cy = window.innerHeight - (isDesktop ? 54 : 36)
+          cornerMetrics.size = isDesktop ? 84 : 60
+          cornerMetrics.cx = window.innerWidth - (isDesktop ? 62 : 42)
+          cornerMetrics.cy = window.innerHeight - (isDesktop ? 58 : 38)
         }
 
         const readScrollProgress = (): number => {
@@ -765,6 +764,7 @@ export function HeroStudio3D({
 
         const buildCtx: StudioBuildContext = {
           THREE,
+          maxAnisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
           trackGeo,
           trackMat,
           trackTex,
@@ -1020,9 +1020,7 @@ export function HeroStudio3D({
           if (!container || disposed) return
           const w = Math.max(container.clientWidth, 220)
           const h = Math.max(container.clientHeight, 160)
-          renderer.setPixelRatio(
-            Math.min(window.devicePixelRatio || 1, isMobileViewport() ? 1.5 : 2),
-          )
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
           renderer.setSize(w, h, false)
           refreshCanvasRect()
           measureTargets()
@@ -1151,10 +1149,12 @@ export function HeroStudio3D({
             }
           }
 
-          // Gently brighten studio rim lighting when shrunk so the borderless miniature stays crisp on dark background
-          scene.environmentIntensity = lerp(0.94, 1.32, dockMix)
-          keyLight.intensity = lerp(2.2, 2.65, dockMix)
-          rimLight.intensity = lerp(2.25, 3.0, dockMix)
+          // Balanced deep-contrast studio lighting when shrunk to corner (zero blown-out specular glare!)
+          scene.environmentIntensity = lerp(0.94, 0.84, dockMix)
+          keyLight.intensity = lerp(2.2, 1.9, dockMix)
+          rimLight.intensity = lerp(2.25, 1.7, dockMix)
+          pointerLight.intensity = lerp(1.4, 0.15, dockMix)
+          renderer.toneMappingExposure = lerp(1.22, 1.06, dockMix)
 
           const targetZoom = isFocusZoom
             ? isMobileViewport()
@@ -1288,12 +1288,18 @@ export function HeroStudio3D({
             currentTheaterMix,
           )
 
+          // Cancel off-axis corner perspective skew so the floating miniature reads square-on and razor-sharp
+          const cornerCompYaw = Math.atan2(currentOffsetX, Math.max(camZ, 0.5)) * dockMix
+          const cornerCompPitch =
+            Math.atan2(currentOffsetY - camera.position.y, Math.max(camZ, 0.5)) * dockMix
+
           const baseGoalX = lerp(targetRotX, activePose.x - currentCornerHover * 0.08, dockMix)
           const baseGoalY = lerp(targetRotY, activePose.y + currentCornerHover * 0.26, dockMix)
           const baseGoalZ = lerp(0, activePose.z, dockMix)
 
-          const goalRotX = baseGoalX - parallaxY * 0.075 * pScale
-          const goalRotY = baseGoalY + flightYaw + swayOffsetY + parallaxX * 0.13 * pScale
+          const goalRotX = baseGoalX + cornerCompPitch - parallaxY * 0.075 * pScale
+          const goalRotY =
+            baseGoalY - cornerCompYaw + flightYaw + swayOffsetY + parallaxX * 0.13 * pScale
           const goalRotZ = baseGoalZ + flightBank
 
           currentRotX += (goalRotX - currentRotX) * smoothK
@@ -1335,6 +1341,8 @@ export function HeroStudio3D({
           p.codeBuildPulse = Math.max(0, p.codeBuildPulse - dt * 0.52)
           p.auditScanPulse = Math.max(0, p.auditScanPulse - dt * 0.72)
           p.cameraShutterPulse = Math.max(0, p.cameraShutterPulse - dt * 2.2)
+          // Physically scale local PointLights by rigScale^2 so shrinking 8x never causes 64x inverse-square glare
+          p.lightScale = Math.min(1, currentRigScale * currentRigScale)
 
           if (p.playingInstrument) {
             p.audioLevels = sampleInstrumentAudioLevels(p.playingInstrument)
@@ -1563,7 +1571,7 @@ export function HeroStudio3D({
             title={isVi ? "Lên đầu trang" : "Back to top"}
             tabIndex={isCornerFloating ? 0 : -1}
             className={cn(
-              "group fixed right-3 bottom-2 z-[89] h-[54px] w-[54px] cursor-pointer rounded-full border-0 bg-transparent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/60 md:right-5 md:bottom-4 md:h-[76px] md:w-[76px]",
+              "group fixed right-3 bottom-2 z-[89] h-[60px] w-[60px] cursor-pointer rounded-full border-0 bg-transparent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/60 md:right-5 md:bottom-4 md:h-[84px] md:w-[84px]",
               isCornerFloating ? "pointer-events-auto" : "pointer-events-none",
             )}
           >
