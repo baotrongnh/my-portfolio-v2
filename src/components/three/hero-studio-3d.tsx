@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
+  ArrowUp,
   ChevronLeft,
   ChevronRight,
   Maximize2,
@@ -88,6 +89,20 @@ const REST_ROTATION: Record<HeroModelId, { x: number; y: number }> = {
   camera: { x: 0.14, y: -0.36 },
 }
 
+// Bespoke floating corner framing for every model when minimized to the bottom-right Back-to-Top companion
+const CORNER_POSE: Record<
+  HeroModelId,
+  { x: number; y: number; z: number; scale: number }
+> = {
+  laptop: { x: 0.28, y: -0.42, z: 0.0, scale: 1.08 },
+  audit: { x: 0.16, y: -0.32, z: 0.0, scale: 1.1 },
+  piano: { x: 0.36, y: -0.58, z: 0.0, scale: 1.08 },
+  guitar: { x: 0.08, y: -0.18, z: -0.28, scale: 1.16 },
+  flute: { x: 0.14, y: -0.12, z: 0.46, scale: 1.24 },
+  violin: { x: 0.08, y: -0.18, z: -0.28, scale: 1.16 },
+  camera: { x: 0.16, y: -0.42, z: 0.0, scale: 1.14 },
+}
+
 // Frozen zero-allocation audio levels constant to avoid 60/120fps GC churn in animate()
 const ZERO_AUDIO_LEVELS: LiveAudioLevels = Object.freeze({
   overall: 0,
@@ -109,7 +124,7 @@ interface HeroSlotMetrics {
   height: number
 }
 
-interface DockTargetMetrics {
+interface CornerAnchorMetrics {
   cx: number
   cy: number
   size: number
@@ -127,13 +142,14 @@ export function HeroStudio3D({
   const isVi = locale === "vi"
   const prefersReducedMotion = useReducedMotion()
   const { mode, activeModel, modeModels, nextModel } = useHeroMode()
-  const { activeSection } = useActiveSection()
+  const { activeSection, scrollToSection } = useActiveSection()
   const isActiveSection = activeSection === "hero"
 
   const slotRef = useRef<HTMLDivElement>(null)
   const stageOverlayRef = useRef<HTMLDivElement>(null)
   const hostRef = useRef<HTMLDivElement>(null)
   const heroHitRef = useRef<HTMLDivElement>(null)
+  const cornerHitRef = useRef<HTMLButtonElement>(null)
   const [paused, setPaused] = useState(false)
   const [webglReady, setWebglReady] = useState(false)
   const [modelLoading, setModelLoading] = useState(true)
@@ -169,6 +185,7 @@ export function HeroStudio3D({
     activeModel: HeroModelId
     paused: boolean
     isActiveSection: boolean
+    cornerHovered: boolean
     reducedMotion: boolean
     resetRequested: boolean
     cameraInspecting: boolean
@@ -199,6 +216,7 @@ export function HeroStudio3D({
     activeModel: "laptop",
     paused: false,
     isActiveSection: true,
+    cornerHovered: false,
     reducedMotion: Boolean(prefersReducedMotion),
     resetRequested: false,
     cameraInspecting: false,
@@ -240,17 +258,11 @@ export function HeroStudio3D({
     engineRef.current.closeCameraInspect = closeCameraInspect
   }, [closeCameraInspect])
 
-  // Signal to Dock buttons that WebGL 3D is active so Home / </> icons fade smoothly when docked
   useEffect(() => {
-    if (webglReady && !webglFailed) {
-      document.documentElement.setAttribute("data-dock-3d", "true")
-    } else {
-      document.documentElement.removeAttribute("data-dock-3d")
+    if (isActiveSection) {
+      engineRef.current.cornerHovered = false
     }
-    return () => {
-      document.documentElement.removeAttribute("data-dock-3d")
-    }
-  }, [webglReady, webglFailed])
+  }, [isActiveSection])
 
   // Lift Hero section stacking context only while focused photo zoom is open
   useEffect(() => {
@@ -596,12 +608,12 @@ export function HeroStudio3D({
         let currentOffsetY = 0
         let currentRigScale = 1.0
         let currentTheaterMix = 0
+        let currentCornerHover = 0
         let initializedPose = false
         let viewportW = width
         let viewportH = height
         let targetScrollProgress = 0
         let currentScrollProgress = 0
-        let dockTrackingUntil = 0
 
         const heroSlotMetrics: HeroSlotMetrics = {
           cx: width * (width >= 1024 ? 0.72 : 0.5),
@@ -610,10 +622,10 @@ export function HeroStudio3D({
           height: Math.min(height * 0.5, 595),
         }
 
-        const dockTargetMetrics: DockTargetMetrics = {
-          cx: width * 0.5 - (width >= 768 ? 130 : 0),
-          cy: height - (width >= 768 ? 38 : 32),
-          size: width >= 768 ? 38 : 48,
+        const cornerMetrics: CornerAnchorMetrics = {
+          cx: width - (width >= 768 ? 58 : 40),
+          cy: height - (width >= 768 ? 54 : 36),
+          size: width >= 768 ? 76 : 54,
         }
 
         const deckEl = document.getElementById("top")
@@ -621,28 +633,8 @@ export function HeroStudio3D({
           (el): el is HTMLElement => el !== null,
         )
 
-        const syncDockTargetRect = () => {
-          const isDesktopDock = window.innerWidth >= 768
-          const selector = isDesktopDock
-            ? '[data-dock-target="desktop-home"]'
-            : '[data-dock-target="mobile-toggle"]'
-          const targetEl = document.querySelector<HTMLElement>(selector)
-          if (targetEl) {
-            const r = targetEl.getBoundingClientRect()
-            if (r.width >= 20 && r.height >= 20) {
-              dockTargetMetrics.cx = r.left + r.width * 0.5
-              dockTargetMetrics.cy = r.top + r.height * 0.5
-              dockTargetMetrics.size = Math.min(r.width, r.height)
-              return
-            }
-          }
-          dockTargetMetrics.cx = window.innerWidth * 0.5 - (isDesktopDock ? 130 : 0)
-          dockTargetMetrics.cy = window.innerHeight - (isDesktopDock ? 38 : 32)
-          dockTargetMetrics.size = isDesktopDock ? 38 : 48
-        }
-
         const measureTargets = () => {
-          // 1. Measure Hero anchor slot (compensated for deck scrollTop so it's accurate even if resized while scrolled down)
+          // 1. Measure Hero anchor slot (compensated for deck scrollTop so resize while scrolled stays exact)
           const slotEl = slotRef.current
           if (slotEl) {
             const r = slotEl.getBoundingClientRect()
@@ -655,17 +647,22 @@ export function HeroStudio3D({
             }
           }
 
-          // 2. Measure the active Dock target button (Desktop Home button or Mobile </> button)
-          syncDockTargetRect()
+          // 2. Measure the borderless bottom-right corner Back-to-Top hit region
+          const hitEl = cornerHitRef.current
+          if (hitEl) {
+            const r = hitEl.getBoundingClientRect()
+            if (r.width >= 30 && r.height >= 30) {
+              cornerMetrics.cx = r.left + r.width * 0.5
+              cornerMetrics.cy = r.top + r.height * 0.5
+              cornerMetrics.size = Math.min(r.width, r.height)
+              return
+            }
+          }
+          const isDesktop = window.innerWidth >= 768
+          cornerMetrics.size = isDesktop ? 76 : 54
+          cornerMetrics.cx = window.innerWidth - (isDesktop ? 58 : 40)
+          cornerMetrics.cy = window.innerHeight - (isDesktop ? 54 : 36)
         }
-
-        const desktopDockEl = document.querySelector<HTMLElement>('[data-dock-bar="desktop"]')
-        const onDockHoverActivity = () => {
-          dockTrackingUntil = performance.now() + 650
-        }
-        desktopDockEl?.addEventListener("pointerenter", onDockHoverActivity, { passive: true })
-        desktopDockEl?.addEventListener("pointermove", onDockHoverActivity, { passive: true })
-        desktopDockEl?.addEventListener("pointerleave", onDockHoverActivity, { passive: true })
 
         const readScrollProgress = (): number => {
           if (!deckEl) return 0
@@ -806,6 +803,7 @@ export function HeroStudio3D({
         let targetRotY = REST_ROTATION[engineRef.current.activeModel].y
         let currentRotX = targetRotX
         let currentRotY = targetRotY
+        let currentRotZ = 0
         let velX = 0
         let velY = 0
         let dragging = false
@@ -1127,25 +1125,36 @@ export function HeroStudio3D({
             currentTheaterMix = targetTheater
           }
 
-          // Smooth transition from Hero (0.0) directly into the Desktop Home button or Mobile </> button (1.0)
-          const dockRaw = Math.max(0, Math.min(1, currentScrollProgress / 0.85))
+          // Smooth curved glide from Hero (0.0) into the borderless floating bottom-right corner miniature (1.0)
+          const dockRaw = Math.max(0, Math.min(1, currentScrollProgress / 0.82))
           const dockMix = smoothstep(dockRaw)
-          const isTrackingDockHover = !isFocusZoom && dockMix > 0.02 && now < dockTrackingUntil
-          if (isTrackingDockHover) {
-            syncDockTargetRect()
+          const scaleMix = 1 - Math.pow(1 - dockMix, isMobileViewport() ? 2.4 : 2.15)
+          const flightArc = Math.sin(dockMix * Math.PI)
+
+          const targetCornerHover = !isFocusZoom && dockMix > 0.65 && st.cornerHovered ? 1 : 0
+          const cornerHoverDiff = Math.abs(targetCornerHover - currentCornerHover)
+          if (cornerHoverDiff > 0.0005) {
+            currentCornerHover += (targetCornerHover - currentCornerHover) * expDamp(11.5, dt)
+          } else {
+            currentCornerHover = targetCornerHover
           }
 
-          // Raise WebGL canvas above section cards (z-[91]) once gliding into/parked in the z-[90] Dock button
+          // Keep model behind Hero/About content while exiting; lift cleanly above corner space once shrunk
           if (stageOverlayRef.current) {
             const desiredZ = isFocusZoom
               ? "105"
-              : currentScrollProgress > 0.08
-                ? "91"
+              : dockMix > 0.32
+                ? "88"
                 : "2"
             if (stageOverlayRef.current.style.zIndex !== desiredZ) {
               stageOverlayRef.current.style.zIndex = desiredZ
             }
           }
+
+          // Gently brighten studio rim lighting when shrunk so the borderless miniature stays crisp on dark background
+          scene.environmentIntensity = lerp(0.94, 1.32, dockMix)
+          keyLight.intensity = lerp(2.2, 2.65, dockMix)
+          rimLight.intensity = lerp(2.25, 3.0, dockMix)
 
           const targetZoom = isFocusZoom
             ? isMobileViewport()
@@ -1163,7 +1172,8 @@ export function HeroStudio3D({
           const visW = visH * (viewportW / Math.max(viewportH, 1))
           const pxPerUnit = viewportH / Math.max(visH, 0.001)
 
-          // Exact visual scale for Hero slot AND exact miniature scale seated inside the Dock button
+          const activePose = CORNER_POSE[shownModel ?? st.activeModel]
+
           const slotMin = Math.max(
             210,
             Math.min(heroSlotMetrics.width, heroSlotMetrics.height),
@@ -1172,17 +1182,27 @@ export function HeroStudio3D({
             0.38,
             Math.min(1.25, slotMin / (2 * STAGE_BOUNDING_RADIUS * 1.07) / pxPerUnit),
           )
-          const dockTargetPx = dockTargetMetrics.size * 0.94
-          const dockScale = Math.max(
-            0.04,
-            dockTargetPx / (2 * STAGE_BOUNDING_RADIUS) / pxPerUnit,
+          const cornerTargetPx =
+            cornerMetrics.size * 0.9 * activePose.scale * (1 + currentCornerHover * 0.12)
+          const cornerScale = Math.max(
+            0.05,
+            cornerTargetPx / (2 * STAGE_BOUNDING_RADIUS) / pxPerUnit,
           )
 
-          const targetPx = lerp(heroSlotMetrics.cx, dockTargetMetrics.cx, dockMix)
-          const targetPy = lerp(heroSlotMetrics.cy, dockTargetMetrics.cy, dockMix)
+          // Graceful outward Bézier sweep cleanly down the open right margin into the bottom-right corner
+          const p0x = heroSlotMetrics.cx
+          const p0y = heroSlotMetrics.cy
+          const p2x = cornerMetrics.cx
+          const p2y = cornerMetrics.cy
+          const p1x = Math.min(viewportW - 28, Math.max(p0x, p2x) + (isMobileViewport() ? 18 : 26))
+          const p1y = lerp(p0y, p2y, 0.62)
+          const u = 1 - dockMix
+          const targetPx = u * u * p0x + 2 * u * dockMix * p1x + dockMix * dockMix * p2x
+          const targetPy = u * u * p0y + 2 * u * dockMix * p1y + dockMix * dockMix * p2y
+
           const glideWorldX = ((targetPx / Math.max(viewportW, 1)) * 2 - 1) * (visW * 0.5)
           const glideWorldY = (1 - (targetPy / Math.max(viewportH, 1)) * 2) * (visH * 0.5)
-          const glideScale = lerp(heroScale, dockScale, dockMix)
+          const glideScale = lerp(heroScale, cornerScale, scaleMix)
 
           const theaterOffX = isMobileViewport() ? 0 : 0.02
           const theaterOffY = isMobileViewport() ? 0.02 : 0.03
@@ -1192,12 +1212,7 @@ export function HeroStudio3D({
           const targetOffX = lerp(glideWorldX + heroInspectOffX, theaterOffX, currentTheaterMix)
           const targetOffY = lerp(glideWorldY + heroInspectOffY, theaterOffY, currentTheaterMix)
           const targetRigScale = lerp(glideScale, 1.0, currentTheaterMix)
-          const scrollRotY = lerp(
-            Math.sin(currentScrollProgress * Math.PI) * (st.reducedMotion ? 0.2 : 0.65),
-            0,
-            currentTheaterMix,
-          )
-          const targetShadowOp = lerp(0.78 * (1 - dockMix), 0, currentTheaterMix)
+          const targetShadowOp = lerp(0.78 * (1 - scaleMix), 0, currentTheaterMix)
 
           // Snap immediately on first frame so the model starts cleanly inside Hero's slot with zero slide-in drift
           if (!initializedPose) {
@@ -1207,7 +1222,7 @@ export function HeroStudio3D({
             currentRigScale = targetRigScale
           }
 
-          const zoomK = expDamp(isTrackingDockHover ? 26 : 9.5, dt)
+          const zoomK = expDamp(10.5, dt)
           const zoomDiff =
             Math.abs(targetZoom - currentCamZoom) +
             Math.abs(targetOffX - currentOffsetX) +
@@ -1247,35 +1262,53 @@ export function HeroStudio3D({
             velY *= inertiaDecay
             velX *= inertiaDecay
             if (shouldAnimate && !isInspectingLcd) {
-              // Graceful front-facing 3D showcase sway so screen/lens/keys always remain recognizable in the mini Dock tile
               swayOffsetY =
                 dockMix > 0.5
-                  ? Math.sin(elapsed * 0.85) * 0.38
+                  ? Math.sin(elapsed * 0.85) * 0.28
                   : Math.sin(elapsed * 0.62) * 0.17
             }
           }
 
-          const smoothK = expDamp(isInspectingLcd ? 11.5 : 9.0, dt)
+          // Smoothly blend Hero's interactive rotation into the clean floating corner pose on landing
+          const smoothK = expDamp(isInspectingLcd ? 11.5 : 9.5, dt)
           const pScale =
             isFocusZoom || dockMix > 0.25
               ? 0
               : isInspectingLcd
                 ? 0.25
                 : 1
-          const goalRotX = targetRotX - parallaxY * 0.075 * pScale
-          const goalRotY = targetRotY + scrollRotY + swayOffsetY + parallaxX * 0.13 * pScale
+          const flightYaw = lerp(
+            flightArc * (st.reducedMotion ? 0.12 : 0.68),
+            0,
+            currentTheaterMix,
+          )
+          const flightBank = lerp(
+            flightArc * (st.reducedMotion ? 0 : -0.12),
+            0,
+            currentTheaterMix,
+          )
+
+          const baseGoalX = lerp(targetRotX, activePose.x - currentCornerHover * 0.08, dockMix)
+          const baseGoalY = lerp(targetRotY, activePose.y + currentCornerHover * 0.26, dockMix)
+          const baseGoalZ = lerp(0, activePose.z, dockMix)
+
+          const goalRotX = baseGoalX - parallaxY * 0.075 * pScale
+          const goalRotY = baseGoalY + flightYaw + swayOffsetY + parallaxX * 0.13 * pScale
+          const goalRotZ = baseGoalZ + flightBank
+
           currentRotX += (goalRotX - currentRotX) * smoothK
           currentRotY += (goalRotY - currentRotY) * smoothK
+          currentRotZ += (goalRotZ - currentRotZ) * smoothK
 
           rig.rotation.x = currentRotX
           rig.rotation.y = currentRotY
-          rig.rotation.z = 0
+          rig.rotation.z = currentRotZ
           rig.scale.setScalar(currentRigScale)
           rig.position.x = currentOffsetX
           rig.position.y =
             currentOffsetY +
             (shouldAnimate && !isInspectingLcd
-              ? Math.sin(elapsed * 1.2) * lerp(0.032, 0.008, dockMix)
+              ? Math.sin(elapsed * 1.25) * lerp(0.032, 0.012, dockMix)
               : 0)
 
           pointerLight.position.x +=
@@ -1289,9 +1322,10 @@ export function HeroStudio3D({
             zoomDiff +
             scrollDiff +
             theaterDiff +
-            (isTrackingDockHover ? 1 : 0) +
+            cornerHoverDiff +
             Math.abs(goalRotY - currentRotY) +
             Math.abs(goalRotX - currentRotX) +
+            Math.abs(goalRotZ - currentRotZ) +
             Math.abs(velX) +
             Math.abs(velY) +
             Math.abs(rimLight.color.r - targetRimColor.r) +
@@ -1323,12 +1357,12 @@ export function HeroStudio3D({
             activePulse += activeEntry.update(dt, elapsed, now, shouldAnimate, p)
           }
 
-          // Full 60/120 FPS at Hero, during scroll glides, Dock hover magnification, live instrument playback, or Theater Focus;
-          // gentle ~30 FPS battery-saving cadence while resting in the Dock button on other sections.
+          // Full 60/120 FPS at Hero, during scroll glides, hover, live instrument playback, or Theater Focus;
+          // gentle ~30 FPS battery-saving cadence while resting quietly in the bottom-right corner.
           const isQuietlyDocked =
             dockMix > 0.98 &&
             !isInspectingLcd &&
-            !isTrackingDockHover &&
+            cornerHoverDiff < 0.0005 &&
             scrollDiff < 0.0005 &&
             zoomDiff < 0.0005 &&
             !dragging
@@ -1366,9 +1400,6 @@ export function HeroStudio3D({
           window.removeEventListener("pointerup", onPointerUp)
           window.removeEventListener("resize", onWindowResize)
           deckEl?.removeEventListener("scroll", onDeckScroll)
-          desktopDockEl?.removeEventListener("pointerenter", onDockHoverActivity)
-          desktopDockEl?.removeEventListener("pointermove", onDockHoverActivity)
-          desktopDockEl?.removeEventListener("pointerleave", onDockHoverActivity)
           renderer.domElement.removeEventListener("pointerleave", onPointerLeave)
           heroHitEl?.removeEventListener("pointerleave", onPointerLeave)
 
@@ -1422,6 +1453,7 @@ export function HeroStudio3D({
   const modeGlowRgba = MODE_ACCENT_HEX[mode].glowRgba
 
   const isTheaterFocus = cameraFocusZoom && activeModel === "camera"
+  const isCornerFloating = activeSection !== "hero" && !isTheaterFocus && !webglFailed
 
   return (
     <div className={cn("relative flex h-full w-full flex-col", className)}>
@@ -1473,7 +1505,7 @@ export function HeroStudio3D({
 
         {/* Single Persistent Full-Viewport WebGL Stage (Desktop + Mobile):
             - Hero: z-[2] (behind Hero buttons & chrome)
-            - Scrolled down: z-[91] pointer-events-none (miniature 3D model seated directly inside Desktop Home / Mobile </> Dock button)
+            - Scrolled down: z-[88] pointer-events-none (borderless miniature 3D model floating cleanly in bottom-right corner)
             - Theater Focus ("View photo"): z-[105] pointer-events-auto above blur backdrop */}
         <div
           ref={stageOverlayRef}
@@ -1505,6 +1537,42 @@ export function HeroStudio3D({
             </div>
           )}
         </div>
+
+        {/* Borderless, transparent Back-to-Top hit region aligned directly over the bottom-right floating 3D miniature */}
+        {!webglFailed && !isTheaterFocus && (
+          <button
+            ref={cornerHitRef}
+            type="button"
+            onClick={() => {
+              engineRef.current.cornerHovered = false
+              scrollToSection("hero")
+            }}
+            onMouseEnter={() => {
+              engineRef.current.cornerHovered = true
+            }}
+            onMouseLeave={() => {
+              engineRef.current.cornerHovered = false
+            }}
+            onFocus={() => {
+              engineRef.current.cornerHovered = true
+            }}
+            onBlur={() => {
+              engineRef.current.cornerHovered = false
+            }}
+            aria-label={isVi ? "Lên đầu trang" : "Back to top"}
+            title={isVi ? "Lên đầu trang" : "Back to top"}
+            tabIndex={isCornerFloating ? 0 : -1}
+            className={cn(
+              "group fixed right-3 bottom-2 z-[89] h-[54px] w-[54px] cursor-pointer rounded-full border-0 bg-transparent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/60 md:right-5 md:bottom-4 md:h-[76px] md:w-[76px]",
+              isCornerFloating ? "pointer-events-auto" : "pointer-events-none",
+            )}
+          >
+            <span className="pointer-events-none absolute -top-7 right-0 hidden items-center gap-1 rounded-md border border-white/10 bg-[#18181d]/95 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-foreground opacity-0 backdrop-blur-md transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 md:inline-flex">
+              <ArrowUp className="h-3 w-3 text-accent" strokeWidth={2.2} aria-hidden="true" />
+              <span>{isVi ? "Lên đầu trang" : "Back to top"}</span>
+            </span>
+          </button>
+        )}
 
         {/* Top-right X Close button & clean photo switcher while in Theater Focus zoom */}
         {isTheaterFocus && (

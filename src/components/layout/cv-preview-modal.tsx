@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Download, ExternalLink, FileText, X, ZoomIn, ZoomOut } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import { useModalState } from "@/components/providers/active-section-provider"
@@ -17,6 +17,36 @@ import { getProfile } from "@/lib/profile"
 const MIN_ZOOM = 0.75
 const MAX_ZOOM = 1.6
 
+type PdfjsModule = typeof import("pdfjs-dist")
+type PdfDocumentProxy = Awaited<ReturnType<PdfjsModule["getDocument"]>["promise"]>
+
+let pdfjsPromise: Promise<PdfjsModule> | null = null
+let prefetchedPdfUrl: string | null = null
+
+function loadPdfjs(): Promise<PdfjsModule> {
+  if (!pdfjsPromise) {
+    pdfjsPromise = import("pdfjs-dist").then((mod) => {
+      // Bundle worker via module URL so zero 1.2MB vendor .mjs file needs to live in public/ or Git
+      mod.GlobalWorkerOptions.workerSrc = new URL(
+        "pdfjs-dist/build/pdf.worker.min.mjs",
+        import.meta.url,
+      ).toString()
+      return mod
+    })
+  }
+  return pdfjsPromise
+}
+
+/** Optional hover prefetch called from About "View CV" — 0 KB on page load, near-instant open on click */
+export function prefetchCvViewer(cvPath: string) {
+  if (typeof window === "undefined") return
+  void loadPdfjs()
+  if (prefetchedPdfUrl !== cvPath) {
+    prefetchedPdfUrl = cvPath
+    void fetch(cvPath).catch(() => {})
+  }
+}
+
 export function CvPreviewModal() {
   const locale = useLocale()
   const isVi = locale === "vi"
@@ -26,75 +56,88 @@ export function CvPreviewModal() {
 
   const scrollAreaRef = useRef<HTMLDivElement>(null)
   const pagesHostRef = useRef<HTMLDivElement>(null)
+  const pdfDocRef = useRef<PdfDocumentProxy | null>(null)
+  const renderTokenRef = useRef(0)
+
   const [pageCount, setPageCount] = useState(0)
   const [zoom, setZoom] = useState(1)
   const [loading, setLoading] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
 
-  // Lazy-load PDF.js ONLY when modal is opened (0 KB impact on initial page load)
+  // Render already-loaded PDF pages cleanly into offscreen canvases before swapping (zero flash on zoom!)
+  const renderPages = useCallback(async (pdf: PdfDocumentProxy, scaleMultiplier: number) => {
+    const host = pagesHostRef.current
+    const scrollEl = scrollAreaRef.current
+    if (!host || !scrollEl) return
+
+    const token = ++renderTokenRef.current
+    const availableWidth = Math.max(280, Math.min(scrollEl.clientWidth - 40, 820))
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5)
+    const renderedCards: HTMLDivElement[] = []
+
+    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+      if (renderTokenRef.current !== token) return
+      const page = await pdf.getPage(pageNum)
+      if (renderTokenRef.current !== token) return
+
+      const baseViewport = page.getViewport({ scale: 1 })
+      const fitScale = (availableWidth / baseViewport.width) * scaleMultiplier
+      const viewport = page.getViewport({ scale: fitScale })
+      const cssW = Math.floor(viewport.width)
+      const cssH = Math.floor(viewport.height)
+
+      const pageCard = document.createElement("div")
+      pageCard.className =
+        "relative mx-auto overflow-hidden rounded-md bg-white shadow-[0_14px_44px_rgba(0,0,0,0.55)] ring-1 ring-white/10"
+      pageCard.style.width = `${cssW}px`
+      pageCard.style.height = `${cssH}px`
+
+      const canvas = document.createElement("canvas")
+      canvas.width = Math.floor(viewport.width * dpr)
+      canvas.height = Math.floor(viewport.height * dpr)
+      canvas.style.width = `${cssW}px`
+      canvas.style.height = `${cssH}px`
+      canvas.style.display = "block"
+      pageCard.appendChild(canvas)
+
+      const ctx = canvas.getContext("2d")
+      if (!ctx) continue
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+      await page.render({ canvasContext: ctx, canvas, viewport }).promise
+      if (renderTokenRef.current !== token) return
+      renderedCards.push(pageCard)
+    }
+
+    if (renderTokenRef.current !== token) return
+    host.replaceChildren(...renderedCards)
+  }, [])
+
+  // Load PDF document ONCE per modal open (never re-fetches or re-parses when zooming!)
   useEffect(() => {
     if (!cvModalOpen) return
 
     let cancelled = false
-    let destroyDoc: (() => Promise<void>) | null = null
+    let activeTask: ReturnType<PdfjsModule["getDocument"]> | null = null
 
-    const renderPdf = async () => {
+    const openDocument = async () => {
       setLoading(true)
       setLoadFailed(false)
 
       try {
-        const pdfjsLib = await import("pdfjs-dist")
+        const pdfjsLib = await loadPdfjs()
         if (cancelled) return
 
-        pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs"
-
-        const loadingTask = pdfjsLib.getDocument({ url: profile.cvPath })
-        destroyDoc = () => loadingTask.destroy()
-        const pdf = await loadingTask.promise
+        activeTask = pdfjsLib.getDocument({ url: profile.cvPath })
+        const pdf = await activeTask.promise
         if (cancelled) {
-          await loadingTask.destroy()
+          await activeTask.destroy().catch(() => {})
           return
         }
+
+        pdfDocRef.current = pdf
         setPageCount(pdf.numPages)
-
-        const host = pagesHostRef.current
-        const scrollEl = scrollAreaRef.current
-        if (!host || !scrollEl) return
-
-        host.innerHTML = ""
-        const availableWidth = Math.max(280, Math.min(scrollEl.clientWidth - 40, 820))
-        const dpr = Math.min(window.devicePixelRatio || 1, 2.5)
-
-        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-          if (cancelled) return
-          const page = await pdf.getPage(pageNum)
-          if (cancelled) return
-
-          const baseViewport = page.getViewport({ scale: 1 })
-          const fitScale = (availableWidth / baseViewport.width) * zoom
-          const viewport = page.getViewport({ scale: fitScale })
-
-          const pageCard = document.createElement("div")
-          pageCard.className =
-            "relative mx-auto overflow-hidden rounded-md bg-white shadow-[0_14px_44px_rgba(0,0,0,0.55)] ring-1 ring-white/10"
-          pageCard.style.width = `${Math.floor(viewport.width)}px`
-          pageCard.style.height = `${Math.floor(viewport.height)}px`
-
-          const canvas = document.createElement("canvas")
-          canvas.width = Math.floor(viewport.width * dpr)
-          canvas.height = Math.floor(viewport.height * dpr)
-          canvas.style.width = `${Math.floor(viewport.width)}px`
-          canvas.style.height = `${Math.floor(viewport.height)}px`
-          canvas.style.display = "block"
-          pageCard.appendChild(canvas)
-
-          const ctx = canvas.getContext("2d")
-          if (!ctx) continue
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-
-          host.appendChild(pageCard)
-          await page.render({ canvasContext: ctx, canvas, viewport }).promise
-        }
+        await renderPages(pdf, 1)
       } catch {
         if (!cancelled) {
           setLoadFailed(true)
@@ -104,19 +147,26 @@ export function CvPreviewModal() {
       }
     }
 
-    // Small rAF ensures Radix Dialog portal is mounted and measured before sizing canvases
     const raf = window.requestAnimationFrame(() => {
-      void renderPdf()
+      void openDocument()
     })
 
     return () => {
       cancelled = true
+      renderTokenRef.current += 1
       window.cancelAnimationFrame(raf)
-      if (destroyDoc) {
-        void destroyDoc().catch(() => {})
+      pdfDocRef.current = null
+      if (activeTask) {
+        void activeTask.destroy().catch(() => {})
       }
     }
-  }, [cvModalOpen, profile.cvPath, zoom])
+  }, [cvModalOpen, profile.cvPath, renderPages])
+
+  // Smooth zoom re-render using the cached PDFDocumentProxy (zero network fetch, zero spinner flash)
+  useEffect(() => {
+    if (!cvModalOpen || !pdfDocRef.current) return
+    void renderPages(pdfDocRef.current, zoom)
+  }, [cvModalOpen, zoom, renderPages])
 
   const handleOpenChange = (open: boolean) => {
     setCvModalOpen(open)
