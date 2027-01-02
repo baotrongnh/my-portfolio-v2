@@ -6,9 +6,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Maximize2,
-  Pause,
-  Play,
-  RotateCcw,
   X,
 } from "lucide-react"
 import { useReducedMotion } from "motion/react"
@@ -150,7 +147,6 @@ export function HeroStudio3D({
   const hostRef = useRef<HTMLDivElement>(null)
   const heroHitRef = useRef<HTMLDivElement>(null)
   const cornerHitRef = useRef<HTMLButtonElement>(null)
-  const [paused, setPaused] = useState(false)
   const [webglReady, setWebglReady] = useState(false)
   const [modelLoading, setModelLoading] = useState(true)
   const [webglFailed, setWebglFailed] = useState(false)
@@ -183,11 +179,9 @@ export function HeroStudio3D({
   const engineRef = useRef<{
     mode: HeroModeId
     activeModel: HeroModelId
-    paused: boolean
     isActiveSection: boolean
     cornerHovered: boolean
     reducedMotion: boolean
-    resetRequested: boolean
     cameraInspecting: boolean
     cameraFocusZoom: boolean
     cameraFlipRequested: boolean
@@ -214,11 +208,9 @@ export function HeroStudio3D({
   }>({
     mode: "tech",
     activeModel: "laptop",
-    paused: false,
     isActiveSection: true,
     cornerHovered: false,
     reducedMotion: Boolean(prefersReducedMotion),
-    resetRequested: false,
     cameraInspecting: false,
     cameraFocusZoom: false,
     cameraFlipRequested: false,
@@ -322,10 +314,6 @@ export function HeroStudio3D({
       }
     }
   }, [activeModel, closeCameraInspect])
-
-  useEffect(() => {
-    engineRef.current.paused = paused
-  }, [paused])
 
   // Keep 3D instrument music playing continuously across sections (until finished or model/mode switched);
   // only close camera LCD inspection when scrolling away from Hero.
@@ -1087,22 +1075,9 @@ export function HeroStudio3D({
             st.cameraCloseRequested = false
           }
 
-          if (st.resetRequested && shownModel) {
-            if (st.cameraInspecting && shownModel === "camera") {
-              targetRotX = 0.02
-              targetRotY = Math.PI
-            } else {
-              targetRotX = REST_ROTATION[shownModel].x
-              targetRotY = REST_ROTATION[shownModel].y
-            }
-            velX = 0
-            velY = 0
-            st.resetRequested = false
-          }
-
           const isInspectingLcd = st.cameraInspecting && shownModel === "camera"
           const isFocusZoom = isInspectingLcd && st.cameraFocusZoom
-          const shouldAnimate = !st.paused && !st.reducedMotion && !splashActive
+          const shouldAnimate = !st.reducedMotion && !splashActive
           if (shouldAnimate) elapsed += dt
 
           // Smooth scroll progress + Theater Focus blend + Dock hover lift
@@ -1692,70 +1667,32 @@ export function HeroStudio3D({
           </div>
         ) : null}
 
-        {/* Bottom-right compact controls: hidden during Theater Focus so the zoomed 3D camera stays spotless */}
-        {!webglFailed && !isTheaterFocus && (
-          <div className="absolute bottom-1 right-1 z-20 flex items-center gap-1 sm:bottom-2 sm:right-2 sm:gap-1.5">
-            {hasMultipleModels && (
-              <button
-                type="button"
-                onMouseEnter={() => {
-                  const idx = modeModels.indexOf(activeModel)
-                  const upcoming = modeModels[(idx + 1) % modeModels.length]
-                  if (upcoming) prefetchHeroModel(upcoming)
-                }}
-                onFocus={() => {
-                  const idx = modeModels.indexOf(activeModel)
-                  const upcoming = modeModels[(idx + 1) % modeModels.length]
-                  if (upcoming) prefetchHeroModel(upcoming)
-                }}
-                onClick={() => {
-                  stopInstrumentTrack(true)
-                  engineRef.current.pulse.playingInstrument = null
-                  setPlayingInstrument(null)
-                  nextModel()
-                }}
-                aria-label={isVi ? "Chuyển sang mô hình tiếp theo" : "Next 3D model"}
-                title={isVi ? "Mô hình tiếp theo" : "Next model"}
-                className="flex h-7 w-7 items-center justify-center rounded-full border border-accent/35 bg-[#141418]/88 text-accent backdrop-blur-md transition-colors hover:border-accent/65 hover:bg-accent/15 sm:h-8 sm:w-8"
-              >
-                <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={2} />
-              </button>
-            )}
-
-            {!prefersReducedMotion && (
-              <button
-                type="button"
-                onClick={() => setPaused((p) => !p)}
-                aria-label={
-                  paused
-                    ? isVi
-                      ? "Tiếp tục xoay 3D"
-                      : "Resume 3D motion"
-                    : isVi
-                      ? "Tạm dừng xoay 3D"
-                      : "Pause 3D motion"
-                }
-                aria-pressed={paused}
-                className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-[#141418]/88 text-muted-foreground backdrop-blur-md transition-colors hover:border-white/20 hover:text-foreground sm:h-8 sm:w-8"
-              >
-                {paused ? (
-                  <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
-                ) : (
-                  <Pause className="h-3.5 w-3.5" strokeWidth={1.75} />
-                )}
-              </button>
-            )}
-
+        {/* Bottom-right next model control: shown only when the active mode has multiple models */}
+        {!webglFailed && !isTheaterFocus && hasMultipleModels && (
+          <div className="absolute bottom-1 right-1 z-20 sm:bottom-2 sm:right-2">
             <button
               type="button"
-              onClick={() => {
-                engineRef.current.resetRequested = true
+              onMouseEnter={() => {
+                const idx = modeModels.indexOf(activeModel)
+                const upcoming = modeModels[(idx + 1) % modeModels.length]
+                if (upcoming) prefetchHeroModel(upcoming)
               }}
-              aria-label={isVi ? "Đặt lại góc nhìn 3D" : "Reset 3D view"}
-              title={isVi ? "Đặt lại góc nhìn" : "Reset view"}
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-[#141418]/88 text-muted-foreground backdrop-blur-md transition-colors hover:border-white/20 hover:text-foreground sm:h-8 sm:w-8"
+              onFocus={() => {
+                const idx = modeModels.indexOf(activeModel)
+                const upcoming = modeModels[(idx + 1) % modeModels.length]
+                if (upcoming) prefetchHeroModel(upcoming)
+              }}
+              onClick={() => {
+                stopInstrumentTrack(true)
+                engineRef.current.pulse.playingInstrument = null
+                setPlayingInstrument(null)
+                nextModel()
+              }}
+              aria-label={isVi ? "Chuyển sang mô hình tiếp theo" : "Next 3D model"}
+              title={isVi ? "Mô hình tiếp theo" : "Next model"}
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-accent/35 bg-[#141418]/88 text-accent backdrop-blur-md transition-colors hover:border-accent/65 hover:bg-accent/15 sm:h-8 sm:w-8"
             >
-              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={2} />
             </button>
           </div>
         )}
