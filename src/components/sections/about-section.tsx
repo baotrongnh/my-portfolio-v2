@@ -36,10 +36,10 @@ export default function AboutSection() {
           initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
           animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
           transition={{ duration: 0.5, ease: EASE_UI }}
-          className="grid grid-cols-1 items-center gap-5 sm:gap-8 lg:grid-cols-12 lg:gap-12"
+          className="grid grid-cols-1 items-center gap-4 sm:gap-6 md:grid-cols-12 md:gap-8 lg:gap-12"
         >
-          <div className="flex w-full justify-start lg:col-span-5">
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/10 bg-card sm:aspect-[4/5] sm:max-w-[230px] lg:max-w-[330px]">
+          <div className="flex w-full justify-start md:col-span-5">
+            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-white/10 bg-card sm:aspect-[4/5] sm:max-w-[230px] md:max-w-[270px] lg:max-w-[330px]">
               <Image
                 alt={profile.imageAlt}
                 src={profile.avatar}
@@ -51,19 +51,19 @@ export default function AboutSection() {
             </div>
           </div>
 
-          <div className="lg:col-span-7">
-            <h2 className="text-2xl font-semibold tracking-[-0.03em] leading-[1.08] text-foreground sm:text-4xl lg:text-[2.75rem]">
+          <div className="md:col-span-7">
+            <h2 className="text-xl font-semibold tracking-[-0.03em] leading-[1.1] text-foreground sm:text-3xl md:text-[2.25rem] lg:text-[2.75rem]">
               {t("titlePrefix")} {profile.name}
             </h2>
-            <p className="mt-2 text-base font-medium text-muted-foreground sm:text-xl">
+            <p className="mt-1.5 text-sm font-medium text-muted-foreground sm:mt-2 sm:text-lg lg:text-xl">
               {profile.role}
             </p>
 
-            <p className="mt-3 max-w-[58ch] text-sm leading-[1.55] text-foreground/82 sm:mt-5 sm:text-base sm:leading-[1.65]">
+            <p className="mt-2.5 max-w-[58ch] text-xs leading-[1.55] text-foreground/82 sm:mt-4 sm:text-sm sm:leading-[1.62] lg:mt-5 lg:text-base lg:leading-[1.65]">
               {profile.bio}
             </p>
 
-            <div className="mt-5 flex flex-wrap items-center gap-3 sm:mt-7 sm:gap-5">
+            <div className="mt-4 flex flex-wrap items-center gap-3 sm:mt-6 sm:gap-5 lg:mt-7">
               <Button
                 type="button"
                 size="default"

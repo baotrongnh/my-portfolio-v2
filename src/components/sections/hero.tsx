@@ -65,7 +65,7 @@ export default function Hero() {
         <div className="flex h-full max-h-[660px] min-h-0 w-full flex-col justify-between md:max-h-[760px] lg:max-h-[640px]">
           <div className="flex min-h-0 flex-1 flex-col gap-3 md:gap-5 lg:grid lg:grid-cols-12 lg:items-center lg:gap-10">
             {/* Interactive 3D Stage (Top on Mobile/Tablet, Right 6 cols anchor on Desktop) */}
-            <div className="order-1 min-h-[265px] w-full flex-1 lg:order-2 lg:col-span-6 lg:h-full lg:max-h-[595px]">
+            <div className="order-1 min-h-[185px] w-full flex-1 sm:min-h-[245px] lg:order-2 lg:col-span-6 lg:h-full lg:max-h-[595px]">
               <HeroStudio3D locale={locale} />
             </div>
 

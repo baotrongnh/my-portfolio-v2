@@ -210,12 +210,12 @@ export default function SkillSection() {
           className="relative flex h-full max-h-[660px] min-h-0 w-full flex-col md:max-h-[760px] lg:max-h-[615px]"
         >
           {/* Section Header — Desktop Skill->Project bar docks right here so it NEVER collides with the bottom Dock */}
-          <div className="mb-3 flex shrink-0 flex-col justify-between gap-2 md:mb-4 md:flex-row md:items-end lg:mb-5">
+          <div className="mb-2.5 flex shrink-0 flex-col justify-between gap-1.5 md:mb-3.5 md:flex-row md:items-end lg:mb-4">
             <div className="min-w-0">
-              <h2 className="text-xl font-semibold tracking-[-0.025em] leading-[1.12] text-foreground sm:text-2xl md:text-3xl lg:text-[2.25rem]">
+              <h2 className="text-xl font-semibold tracking-[-0.025em] leading-[1.15] text-foreground sm:text-2xl md:text-3xl lg:text-[2.25rem]">
                 {content.title} {content.titleHighlight}
               </h2>
-              <p className="mt-1 line-clamp-2 max-w-[54ch] text-xs leading-[1.45] text-muted-foreground sm:text-sm lg:mt-1.5 lg:text-[15px]">
+              <p className="mt-1 max-w-[54ch] text-xs leading-[1.42] text-muted-foreground sm:text-sm lg:mt-1.5 lg:text-[15px]">
                 {content.description}
               </p>
             </div>
@@ -349,7 +349,7 @@ export default function SkillSection() {
                     return (
                       <div
                         key={key}
-                        className="flex flex-1 flex-col justify-center px-4 py-3"
+                        className="flex shrink-0 flex-1 flex-col justify-center px-3.5 py-2.5 sm:px-4 sm:py-3"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-2">
@@ -453,64 +453,66 @@ export default function SkillSection() {
           </div>
 
           {/* Tablet (3x3) & Desktop (12-col Asymmetric 3-Row Architectural Bento) */}
-          <div className="hidden min-h-0 flex-1 gap-px overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.08] md:grid md:grid-cols-3 md:grid-rows-3 lg:grid-cols-12 lg:grid-rows-[1.12fr_1fr_1fr]">
-            {DESKTOP_BENTO_ORDER.map((entry) => {
-              const category = content.skills[entry.key]
-              const Icon = entry.icon
-              const isCatalogOnly = category.items.length === 0
+          <div className="panel-scroll hidden min-h-0 flex-1 overflow-y-auto rounded-2xl border border-white/[0.08] bg-white/[0.08] md:block">
+            <div className="grid min-h-full gap-px md:grid-cols-3 lg:grid-cols-12">
+              {DESKTOP_BENTO_ORDER.map((entry) => {
+                const category = content.skills[entry.key]
+                const Icon = entry.icon
+                const isCatalogOnly = category.items.length === 0
 
-              return (
-                <article
-                  key={entry.key}
-                  className={cn(
-                    "group flex h-full min-h-0 flex-col justify-start gap-3 p-4 transition-colors duration-150 lg:gap-3.5 lg:p-5",
-                    entry.desktopSpan,
-                    entry.featured
-                      ? "bg-card hover:bg-[#19191f]"
-                      : "bg-background hover:bg-card/85",
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <Icon
-                        className={cn(
-                          "h-4 w-4 shrink-0 transition-colors",
-                          entry.featured || isCatalogOnly
-                            ? "text-accent"
-                            : "text-muted-foreground group-hover:text-foreground/80",
-                        )}
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                      />
-                      <h3 className="truncate text-sm font-medium leading-snug text-foreground xl:text-[15px]">
-                        {category.category}
-                      </h3>
-                    </div>
-                    {isCatalogOnly ? (
-                      <span className="shrink-0 rounded-full border border-accent/35 bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">
-                        {t("exploringBadge")}
-                      </span>
-                    ) : (
-                      <span className="shrink-0 text-xs text-muted-foreground/80 tabular-nums">
-                        {category.items.length}
-                      </span>
+                return (
+                  <article
+                    key={entry.key}
+                    className={cn(
+                      "group flex flex-col justify-start gap-2 p-3 transition-colors duration-150 lg:gap-2.5 lg:p-3.5 xl:gap-3 xl:p-5",
+                      entry.desktopSpan,
+                      entry.featured
+                        ? "bg-card hover:bg-[#19191f]"
+                        : "bg-background hover:bg-card/85",
                     )}
-                  </div>
-
-                  {isCatalogOnly && category.note ? (
-                    <p className="text-xs leading-relaxed text-muted-foreground lg:text-[13px]">
-                      {category.note}
-                    </p>
-                  ) : (
-                    <div className="flex flex-wrap gap-1.5 lg:gap-2">
-                      {category.items.map((item) =>
-                        renderSkillChip(entry.key, item, entry.featured),
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <Icon
+                          className={cn(
+                            "h-4 w-4 shrink-0 transition-colors",
+                            entry.featured || isCatalogOnly
+                              ? "text-accent"
+                              : "text-muted-foreground group-hover:text-foreground/80",
+                          )}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                        <h3 className="truncate text-sm font-medium leading-snug text-foreground xl:text-[15px]">
+                          {category.category}
+                        </h3>
+                      </div>
+                      {isCatalogOnly ? (
+                        <span className="shrink-0 rounded-full border border-accent/35 bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">
+                          {t("exploringBadge")}
+                        </span>
+                      ) : (
+                        <span className="shrink-0 text-xs text-muted-foreground/80 tabular-nums">
+                          {category.items.length}
+                        </span>
                       )}
                     </div>
-                  )}
-                </article>
-              )
-            })}
+
+                    {isCatalogOnly && category.note ? (
+                      <p className="text-xs leading-relaxed text-muted-foreground lg:text-[13px]">
+                        {category.note}
+                      </p>
+                    ) : (
+                      <div className="flex flex-wrap gap-1.5 lg:gap-1.5 xl:gap-2">
+                        {category.items.map((item) =>
+                          renderSkillChip(entry.key, item, entry.featured),
+                        )}
+                      </div>
+                    )}
+                  </article>
+                )
+              })}
+            </div>
           </div>
         </motion.div>
       </div>
