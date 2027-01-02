@@ -155,7 +155,7 @@ export function CommandPalette() {
         id: "studio-audit",
         group: "studio",
         label: t("models.audit"),
-        keywords: "audit ey it auditor server rack tech kiem toan",
+        keywords: "audit ey it auditor thinkpad lenovo excel tech kiem toan",
         icon: ShieldCheck,
         run: goStudio("tech", "audit"),
       },

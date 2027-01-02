@@ -5,15 +5,15 @@ import {
 } from "@/lib/instrument-choreography"
 import type { InstrumentModelId, LiveAudioLevels } from "@/lib/studio-audio"
 import {
-  createAuditCardTexture,
   createMacBookScreenTexture,
   createSonyLcdController,
+  createThinkPadExcelTexture,
   type SonyLcdController,
 } from "./studio-textures"
 
 const MODEL_GLB_URLS: Record<HeroModelId, readonly string[]> = {
   laptop: ["/models/macbook.glb"],
-  audit: ["/models/audit.glb"],
+  audit: ["/models/thinkpad.glb?v=2"],
   piano: ["/models/piano.glb"],
   guitar: ["/models/guitar.glb"],
   flute: ["/models/flute.glb"],
@@ -289,101 +289,108 @@ export function createStudioModelLoader(
       }
     }
 
-    // ─── 2. Enterprise Security Server Rack + ITGC/ERP Scan ───
+    // ─── 2. Lenovo ThinkPad Laptop + Live Microsoft Excel IT Audit Workpaper ───
     if (modelId === "audit") {
-      const gltf = await loadGlb("/models/audit.glb")
+      const gltf = await loadGlb("/models/thinkpad.glb?v=2")
       const scene = gltf.scene
-      enhanceGlbMaterials(scene, 1.25, maxAnisotropy)
+      enhanceGlbMaterials(scene, 0.9, maxAnisotropy)
 
-      const { wrapper: normServer } = normalizeModelToStage(THREE, scene, 1.56)
+      // Tune ThinkPad PBR response against the bright RoomEnvironment so the chassis reads true
+      // deep matte carbon-black instead of washed-out silver-grey, while red TrackPoint & chrome logos pop.
+      scene.traverse((obj) => {
+        const mesh = obj as import("three").Mesh
+        if (!mesh.isMesh) return
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+        mats.forEach((m) => {
+          const std = m as import("three").MeshStandardMaterial
+          if (!std || !std.isMeshStandardMaterial) return
+          if (std.name === "Material.006") {
+            std.color.setHex(0x131519)
+            std.roughness = 0.78
+            std.metalness = 0.05
+            std.envMapIntensity = 0.22
+          } else if (std.name === "Material.002") {
+            std.color.setHex(0x1e2128)
+            std.roughness = 0.56
+            std.metalness = 0.2
+            std.envMapIntensity = 0.34
+          } else if (
+            std.name === "Material.007" ||
+            std.name === "Material.008" ||
+            std.name === "Material.009"
+          ) {
+            std.color.setHex(0xdc1428)
+            std.emissive.setHex(0x4a050d)
+            std.roughness = 0.42
+            std.metalness = 0.05
+            std.envMapIntensity = 0.45
+          } else if (std.name === "material_0") {
+            std.color.setHex(0xf1f5f9)
+            std.roughness = 0.55
+            std.metalness = 0.0
+            std.envMapIntensity = 0.4
+          } else if (std.name === "Material.014" || std.name === "Material.011") {
+            std.color.setHex(0xcbd5e1)
+            std.roughness = 0.26
+            std.metalness = 0.85
+            std.envMapIntensity = 1.15
+          }
+          std.needsUpdate = true
+        })
+      })
 
-      const stageGroup = new THREE.Group()
-      stageGroup.add(normServer)
+      const excelTexDefault = trackTex(createThinkPadExcelTexture(THREE, false))
+      excelTexDefault.anisotropy = maxAnisotropy
+      let excelTexVerified: import("three").CanvasTexture | null = null
 
-      const scanMat = trackMat(
+      const screenMesh = scene.getObjectByName("ThinkPadScreen") as
+        | import("three").Mesh
+        | undefined
+
+      const screenMat = trackMat(
         new THREE.MeshBasicMaterial({
-          color: 0x6796f5,
-          transparent: true,
-          opacity: 0.55,
+          map: excelTexDefault,
+          toneMapped: false,
         }),
       )
-      const scanRing = new THREE.Mesh(
-        trackGeo(new THREE.TorusGeometry(0.95, 0.016, 12, 64)),
-        scanMat,
-      )
-      scanRing.rotation.x = Math.PI / 2
-      stageGroup.add(scanRing)
+      if (screenMesh?.isMesh) {
+        screenMesh.material = screenMat
+      }
 
-      const cardTex1 = trackTex(
-        createAuditCardTexture(THREE, "ITGC · ACCESS", [
-          { label: "Role-Based Access", status: "PASS ✓" },
-          { label: "MFA Enforcement", status: "PASS ✓" },
-          { label: "Privilege Review", status: "PASS ✓" },
-        ]),
-      )
-      cardTex1.anisotropy = maxAnisotropy
-      const cardTex2 = trackTex(
-        createAuditCardTexture(THREE, "ERP · INTEGRITY", [
-          { label: "Change Management", status: "PASS ✓" },
-          { label: "Audit Trail Logs", status: "PASS ✓" },
-          { label: "Data Backup SLA", status: "PASS ✓" },
-        ]),
-      )
-      cardTex2.anisotropy = maxAnisotropy
-      const cardGeo = trackGeo(new THREE.PlaneGeometry(1.12, 0.7))
-      const card1 = new THREE.Mesh(
-        cardGeo,
-        trackMat(
-          new THREE.MeshBasicMaterial({
-            map: cardTex1,
-            transparent: true,
-            side: THREE.DoubleSide,
-          }),
-        ),
-      )
-      card1.position.set(-1.28, 0.44, 0.58)
-      card1.rotation.y = 0.34
-      stageGroup.add(card1)
+      const screenGlow = new THREE.PointLight(0x34d399, 0.35, 3.8)
+      screenGlow.position.set(0, 0.55, 0.65)
 
-      const card2 = new THREE.Mesh(
-        cardGeo,
-        trackMat(
-          new THREE.MeshBasicMaterial({
-            map: cardTex2,
-            transparent: true,
-            side: THREE.DoubleSide,
-          }),
-        ),
-      )
-      card2.position.set(1.28, -0.34, 0.58)
-      card2.rotation.y = -0.34
-      stageGroup.add(card2)
-
-      const scanLight = new THREE.PointLight(0x6796f5, 0.9, 5.0)
-      scanLight.position.set(0, 0.3, 1.2)
-      stageGroup.add(scanLight)
-
-      const { wrapper, shadowY } = normalizeModelToStage(THREE, stageGroup, 1.84)
+      const { wrapper, shadowY } = normalizeModelToStage(THREE, scene, 1.88)
+      wrapper.add(screenGlow)
       const pickMeshes = collectPickMeshes(wrapper, "audit")
 
-      let scanPhase = 0
       return {
         group: wrapper,
         pickMeshes,
         shadowY,
-        update(dt, _elapsed, _now, shouldAnimate, pulse) {
+        update(dt, _elapsed, _now, _shouldAnimate, pulse) {
           const p = pulse.auditScanPulse
           const ls = pulse.lightScale
-          if (shouldAnimate || p > 0.005) {
-            scanPhase += dt * (1.45 + p * 6.5)
-            scanRing.position.y = Math.sin(scanPhase) * 1.1
-            scanMat.opacity = 0.42 + p * 0.55
-            scanLight.intensity = (0.9 + p * 2.4) * ls
-            scanLight.position.y = scanRing.position.y
-          } else {
-            scanLight.intensity = 0.9 * ls
+          if (p > 0.01) {
+            if (!excelTexVerified) {
+              excelTexVerified = trackTex(createThinkPadExcelTexture(THREE, true))
+              excelTexVerified.anisotropy = maxAnisotropy
+            }
+            if (screenMat.map !== excelTexVerified) {
+              screenMat.map = excelTexVerified
+              screenMat.needsUpdate = true
+            }
+            screenGlow.intensity = (0.55 + p * 1.1) * ls
+            wrapper.rotation.x = Math.sin(p * Math.PI) * -0.045
+            return p
           }
-          return p
+          if (screenMat.map !== excelTexDefault) {
+            screenMat.map = excelTexDefault
+            screenMat.needsUpdate = true
+          }
+          screenGlow.intensity = 0.55 * ls
+          wrapper.rotation.x += (0 - wrapper.rotation.x) * expDamp(10, dt)
+          return 0
         },
       }
     }

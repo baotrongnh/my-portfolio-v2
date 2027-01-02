@@ -70,12 +70,13 @@ export const ASSET_CREDITS: AssetCredit[] = [
     note: "Lossless geometry · Meshopt + 2K WebP · live 3:2 Retina LCD",
   },
   {
-    id: "cc0-pack",
-    modelName: "Enterprise Security Server Rack",
-    author: "Mint Free 3D Models",
-    license: "CC0 1.0",
-    licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
-    sourceUrl: "https://mint.gg/free-3d-models",
-    note: "Public Domain · optimized with Meshopt + WebP",
+    id: "thinkpad",
+    modelName: "Lenovo ThinkPad Laptop",
+    author: "masanimations",
+    license: "CC-BY 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+    sourceUrl:
+      "https://sketchfab.com/3d-models/lenovo-thinkpad-laptop-c46575a1769040159db80dd60b727f7c",
+    note: "Merged meshes + Meshopt · custom Excel IT Audit screen texture",
   },
 ]
