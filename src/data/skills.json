@@ -1,8 +1,8 @@
 {
   "en": {
     "title": "Skills &",
-    "titleHighlight": "Expertise",
-    "description": "Key technologies and workflows I use to design, build, and ship full-stack digital products.",
+    "titleHighlight": "Toolkit",
+    "description": "The stack and tools I enjoy working with to turn ideas into clean, reliable web apps — click any highlighted skill to see matching projects.",
     "skills": {
       "languages": {
         "category": "Programming Languages",
@@ -41,7 +41,7 @@
           "Node.js",
           "NestJS",
           "ExpressJS",
-          "RESTful API Development"
+          "RESTful APIs"
         ]
       },
       "databases": {
@@ -61,17 +61,17 @@
         ]
       },
       "ai": {
-        "category": "AI & Development Tools",
+        "category": "AI & Dev Workflow",
         "items": [
           "Cursor",
           "GitHub Copilot",
           "Antigravity",
           "Prompt Engineering",
-          "AI-assisted Development"
+          "AI-assisted Dev"
         ]
       },
       "tools": {
-        "category": "Other Tools & Technologies",
+        "category": "Other Tools & Hardware",
         "items": [
           "Git",
           "GitHub",
@@ -80,13 +80,18 @@
           "Figma",
           "Arduino / IoT"
         ]
+      },
+      "audit": {
+        "category": "IT Audit",
+        "items": [],
+        "note": "A new field I'm just starting to explore — will share specific skills here soon!"
       }
     }
   },
   "vi": {
     "title": "Kỹ năng &",
-    "titleHighlight": "Chuyên môn",
-    "description": "Các công nghệ và quy trình tôi sử dụng để thiết kế, xây dựng và triển khai sản phẩm số full-stack.",
+    "titleHighlight": "Công cụ",
+    "description": "Những công nghệ mình yêu thích và hay dùng để biến ý tưởng thành sản phẩm web mượt mà — bạn có thể bấm vào các kỹ năng nổi bật để xem dự án liên quan nhé.",
     "skills": {
       "languages": {
         "category": "Ngôn ngữ lập trình",
@@ -125,7 +130,7 @@
           "Node.js",
           "NestJS",
           "ExpressJS",
-          "RESTful API Development"
+          "RESTful APIs"
         ]
       },
       "databases": {
@@ -145,17 +150,17 @@
         ]
       },
       "ai": {
-        "category": "AI & Công cụ phát triển",
+        "category": "AI & Quy trình lập trình",
         "items": [
           "Cursor",
           "GitHub Copilot",
           "Antigravity",
           "Prompt Engineering",
-          "AI-assisted Development"
+          "AI-assisted Dev"
         ]
       },
       "tools": {
-        "category": "Công cụ & Công nghệ khác",
+        "category": "Công cụ & Phần cứng",
         "items": [
           "Git",
           "GitHub",
@@ -164,6 +169,11 @@
           "Figma",
           "Arduino / IoT"
         ]
+      },
+      "audit": {
+        "category": "IT Audit",
+        "items": [],
+        "note": "Lĩnh vực mới mình đang bắt đầu trải nghiệm — sẽ sớm cập nhật kỹ năng cụ thể nhé!"
       }
     }
   }

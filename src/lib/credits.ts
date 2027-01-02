@@ -2,7 +2,7 @@ export interface AssetCredit {
   id: string
   modelName: string
   author: string
-  license: "CC-BY 4.0" | "CC0 1.0" | "MIT"
+  license: "CC-BY 4.0" | "CC0 1.0" | "MIT" | "Sketchfab Standard"
   licenseUrl: string
   sourceUrl: string
   note?: string
@@ -61,12 +61,13 @@ export const ASSET_CREDITS: AssetCredit[] = [
   },
   {
     id: "sony",
-    modelName: "Sony Alpha α7 IV",
-    author: "petersenmatthew / camcraft",
-    license: "MIT",
-    licenseUrl: "https://opensource.org/licenses/MIT",
-    sourceUrl: "https://github.com/petersenmatthew/camcraft",
-    note: "Optimized with Meshopt + WebP",
+    modelName: "Sony Alpha 3",
+    author: "Khemjay.Paclaunaph",
+    license: "Sketchfab Standard",
+    licenseUrl: "https://sketchfab.com/licenses",
+    sourceUrl:
+      "https://sketchfab.com/3d-models/sony-alpha-3-c060851707bb4c82b0f31a92742cd36f",
+    note: "Lossless geometry · Meshopt + 2K WebP · live 3:2 Retina LCD",
   },
   {
     id: "cc0-pack",

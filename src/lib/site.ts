@@ -11,6 +11,7 @@ export const siteConfig = {
   locale: "en_US",
   email: profile.email,
   github: profile.github,
+  linkedin: profile.linkedin,
   messenger: profile.messenger,
   image: "/images/avatar-2.jpg",
   keywords: [...profile.keywords],

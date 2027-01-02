@@ -12,34 +12,31 @@
       },
       "employmentType": {
         "en": "Internship",
-        "vi": "Giảng viên"
+        "vi": "Thực tập sinh"
       },
       "role": {
         "en": "IT Auditor",
-        "vi": "Coding Instructor"
+        "vi": "IT Auditor"
       },
       "period": {
-        "en": "Jan 2027 – Present",
-        "vi": "Tháng 5/2026 – Hiện tại"
+        "en": "Starting Jan 2027",
+        "vi": "Sắp bắt đầu · 01/2027"
       },
       "description": {
-        "en": "Update",
-        "vi": "Giảng dạy lập trình và robotics qua bài tập thực hành, hướng dẫn học sinh coding và tư duy giải quyết vấn đề."
+        "en": "I'm about to step into this new chapter at EY to experience IT auditing firsthand. Once I settle in and get hands-on, I'll share more about what I'm learning and working on here!",
+        "vi": "Mình sắp bắt đầu trải nghiệm vai trò IT Auditor tại EY — một hướng đi mới khá thú vị bên cạnh lập trình. Khi vào nhịp công việc rõ ràng hơn, mình sẽ sớm cập nhật thêm chi tiết ở đây nhé!"
       },
       "responsibilities": {
         "en": [
-          "Update"
+          "Stepping into a brand-new field with an open mind to learn how enterprise IT auditing works in practice.",
+          "Details and hands-on stories coming soon once the journey kicks off!"
         ],
         "vi": [
-          "Giảng dạy kiến thức lập trình và kỹ năng thực hành với Python, JavaScript, HTML, CSS và robotics.",
-          "Hướng dẫn học sinh phát triển tư duy logic và kỹ năng giải quyết vấn đề qua các dự án thực hành.",
-          "Hỗ trợ học sinh trong các bài tập lập trình và hoạt động thực hành.",
-          "Phối hợp với các giảng viên khác để chuẩn bị bài học và theo dõi tiến độ học tập."
+          "Đang chuẩn bị thử sức ở một lĩnh vực hoàn toàn mới để trải nghiệm công việc kiểm toán CNTT trong thực tế.",
+          "Mình sẽ cập nhật thêm các đầu việc cụ thể và trải nghiệm thú vị ngay khi bắt đầu đồng hành cùng team!"
         ]
       },
-      "technologies": [
-        "ERP"
-      ]
+      "technologies": []
     },
     {
       "id": "mindx",

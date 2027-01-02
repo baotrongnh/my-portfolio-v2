@@ -312,3 +312,154 @@ export function createAuditCardTexture(
 
   return applySharpness(new THREE.CanvasTexture(canvas), THREE, true, 8)
 }
+
+export interface SonyLcdController {
+  texture: import("three").CanvasTexture
+  drawPhoto: (
+    img: HTMLImageElement,
+    info: { seen: number; total: number; shutter?: string; aperture?: string; iso?: string },
+  ) => void
+  drawStandby: (isVi: boolean) => void
+}
+
+/**
+ * Reusable 1536x1024 (3:2 Retina) offscreen CanvasTexture for the Sony α7 IV back LCD screen.
+ * Updates a single GPU texture in-place (zero reallocation/GC lag when cycling shots or zooming in).
+ */
+export function createSonyLcdController(
+  THREE: typeof import("three"),
+  isVi = false,
+): SonyLcdController {
+  const W = 1536
+  const H = 1024
+  const canvas = document.createElement("canvas")
+  canvas.width = W
+  canvas.height = H
+  const ctx = canvas.getContext("2d")!
+  const texture = applySharpness(new THREE.CanvasTexture(canvas), THREE, true, 8)
+
+  const drawHudCorners = (color: string) => {
+    ctx.strokeStyle = color
+    ctx.lineWidth = 4
+    const m = 42
+    const len = 50
+    // Top-left
+    ctx.beginPath()
+    ctx.moveTo(m, m + len)
+    ctx.lineTo(m, m)
+    ctx.lineTo(m + len, m)
+    // Top-right
+    ctx.moveTo(W - m - len, m)
+    ctx.lineTo(W - m, m)
+    ctx.lineTo(W - m, m + len)
+    // Bottom-left
+    ctx.moveTo(m, H - 104 - len)
+    ctx.lineTo(m, H - 104)
+    ctx.lineTo(m + len, H - 104)
+    // Bottom-right
+    ctx.moveTo(W - m - len, H - 104)
+    ctx.lineTo(W - m, H - 104)
+    ctx.lineTo(W - m, H - 104 - len)
+    ctx.stroke()
+  }
+
+  const drawStandby = (vi: boolean) => {
+    const bg = ctx.createLinearGradient(0, 0, W, H)
+    bg.addColorStop(0, "#090c11")
+    bg.addColorStop(1, "#0d131a")
+    ctx.fillStyle = bg
+    ctx.fillRect(0, 0, W, H)
+
+    drawHudCorners("rgba(52, 211, 153, 0.55)")
+
+    // Center focus reticle
+    ctx.strokeStyle = "rgba(52, 211, 153, 0.42)"
+    ctx.lineWidth = 3.5
+    ctx.strokeRect(W / 2 - 66, H / 2 - 86, 132, 98)
+
+    ctx.fillStyle = "rgba(242, 241, 237, 0.9)"
+    ctx.font = "600 46px -apple-system, BlinkMacSystemFont, sans-serif"
+    ctx.textAlign = "center"
+    ctx.fillText(vi ? "Chưa có ảnh trong bộ sưu tập" : "No photos in gallery yet", W / 2, H / 2 + 86)
+
+    ctx.fillStyle = "rgba(154, 156, 166, 0.85)"
+    ctx.font = "500 30px monospace"
+    ctx.fillText("public/images/gallery/", W / 2, H / 2 + 142)
+
+    // Bottom authentic Sony exposure strip
+    ctx.fillStyle = "rgba(6, 8, 12, 0.82)"
+    ctx.fillRect(0, H - 84, W, 84)
+    ctx.textAlign = "left"
+    ctx.fillStyle = "rgba(242, 241, 237, 0.86)"
+    ctx.font = "600 32px monospace"
+    ctx.fillText("1/250    F1.8    ISO 400    FL", 46, H - 30)
+    ctx.textAlign = "right"
+    ctx.fillStyle = "#6ee7b7"
+    ctx.fillText("SONY α7 IV", W - 46, H - 30)
+    ctx.textAlign = "left"
+
+    texture.needsUpdate = true
+  }
+
+  const drawPhoto: SonyLcdController["drawPhoto"] = (img, info) => {
+    ctx.fillStyle = "#07080b"
+    ctx.fillRect(0, 0, W, H)
+
+    const iw = img.naturalWidth || img.width || W
+    const ih = img.naturalHeight || img.height || H
+    const imgAspect = iw / Math.max(1, ih)
+    const lcdAspect = W / H
+
+    // Landscape photos fill edge-to-edge (cover); portrait/square photos fit uncropped (contain)
+    if (imgAspect >= 1.15) {
+      let sx = 0
+      let sy = 0
+      let sw = iw
+      let sh = ih
+      if (imgAspect > lcdAspect) {
+        sw = ih * lcdAspect
+        sx = (iw - sw) * 0.5
+      } else {
+        sh = iw / lcdAspect
+        sy = (ih - sh) * 0.5
+      }
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H)
+    } else {
+      const availH = H - 78
+      const drawH = availH
+      const drawW = Math.min(W, drawH * imgAspect)
+      const dx = (W - drawW) * 0.5
+      const dy = 0
+      ctx.drawImage(img, 0, 0, iw, ih, dx, dy, drawW, drawH)
+    }
+
+    // Subtle Sony α7 IV bottom playback HUD bar (clean, minimal, zero clutter)
+    const hudGrad = ctx.createLinearGradient(0, H - 126, 0, H)
+    hudGrad.addColorStop(0, "rgba(6, 8, 12, 0)")
+    hudGrad.addColorStop(0.45, "rgba(6, 8, 12, 0.56)")
+    hudGrad.addColorStop(1, "rgba(6, 8, 12, 0.86)")
+    ctx.fillStyle = hudGrad
+    ctx.fillRect(0, H - 126, W, 126)
+
+    ctx.textAlign = "left"
+    ctx.fillStyle = "rgba(248, 250, 252, 0.92)"
+    ctx.font = "600 32px monospace"
+    ctx.fillText(
+      `${info.shutter ?? "1/250"}   ${info.aperture ?? "F1.8"}   ${info.iso ?? "ISO 400"}`,
+      42,
+      H - 30,
+    )
+
+    ctx.textAlign = "right"
+    ctx.fillStyle = "#6ee7b7"
+    ctx.font = "700 34px monospace"
+    ctx.fillText(`${info.seen}/${info.total}`, W - 42, H - 30)
+    ctx.textAlign = "left"
+
+    texture.needsUpdate = true
+  }
+
+  drawStandby(isVi)
+
+  return { texture, drawPhoto, drawStandby }
+}

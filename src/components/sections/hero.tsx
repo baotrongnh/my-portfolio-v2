@@ -1,7 +1,7 @@
 "use client"
 
 import { useLocale, useTranslations } from "next-intl"
-import { ArrowDown, Facebook, Github, Linkedin, Mail } from "lucide-react"
+import { ArrowDown, Camera, Facebook, FileText, Github, Linkedin, Mail } from "lucide-react"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { Button } from "@/components/ui/button"
 import { HeroStudio3D } from "@/components/three/hero-studio-3d"
@@ -16,7 +16,8 @@ export default function Hero() {
   const aboutT = useTranslations("AboutSection")
   const locale = useLocale()
   const profile = getProfile(locale)
-  const { activeSection, scrollToSection } = useActiveSection()
+  const { activeSection, scrollToSection, setCvModalOpen, triggerCameraSnap } =
+    useActiveSection()
   const { mode, activeModel } = useHeroMode()
   const prefersReducedMotion = useReducedMotion()
 
@@ -56,9 +57,9 @@ export default function Hero() {
           <div className="flex min-h-0 flex-1 flex-col gap-3 md:gap-5 lg:grid lg:grid-cols-12 lg:items-center lg:gap-10">
             {/* Interactive 3D Stage (Top on Mobile/Tablet, Right 6 cols on Desktop) */}
             <motion.div
-              initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.55, delay: prefersReducedMotion ? 0 : 0.08, ease: EASE_UI }}
+              initial={prefersReducedMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.45, delay: prefersReducedMotion ? 0 : 0.06, ease: EASE_UI }}
               className="order-1 min-h-[265px] w-full flex-1 lg:order-2 lg:col-span-6 lg:h-full lg:max-h-[595px]"
             >
               <HeroStudio3D
@@ -85,7 +86,7 @@ export default function Hero() {
                 transition={{ duration: 0.35, delay: prefersReducedMotion ? 0 : 0.16, ease: EASE_UI }}
                 className="text-sm font-medium text-muted-foreground sm:text-base lg:text-lg"
               >
-                {t("hi")}, {t("i'm")}{" "}
+                {t("greeting")}{" "}
                 <span className="text-foreground">{t("myName")}</span>
               </motion.p>
 
@@ -125,26 +126,39 @@ export default function Hero() {
                 className="mt-3.5 flex flex-wrap items-center gap-2.5 sm:mt-6 sm:gap-3 lg:mt-7"
               >
                 <Button
+                  type="button"
                   size="default"
-                  asChild
-                  className="h-9 rounded-lg px-4 text-xs font-medium transition-transform active:scale-[0.98] sm:h-11 sm:px-6 sm:text-sm"
+                  onClick={() => setCvModalOpen(true)}
+                  className="h-9 gap-1.5 rounded-lg px-4 text-xs font-medium transition-transform active:scale-[0.98] sm:h-11 sm:px-5 sm:text-sm"
                 >
-                  <a href={profile.cvPath} download="Resume_CV_NguyenHuynhBaoTrong.pdf">
-                    {aboutT("downloadCv")}
-                  </a>
+                  <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={1.75} />
+                  <span>{aboutT("viewCv")}</span>
                 </Button>
 
-                <Button
-                  variant="outline"
-                  size="default"
-                  asChild
-                  className="h-9 rounded-lg border-white/15 bg-transparent px-4 text-xs font-medium text-foreground hover:bg-white/[0.06] active:scale-[0.98] sm:h-11 sm:px-6 sm:text-sm"
-                >
-                  <a href={profile.github} target="_blank" rel="noopener noreferrer">
-                    <Github className="h-4 w-4" strokeWidth={1.75} />
-                    {t("github")}
-                  </a>
-                </Button>
+                {mode === "photo" ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="default"
+                    onClick={triggerCameraSnap}
+                    className="h-9 gap-1.5 rounded-lg border-accent/40 bg-accent/10 px-4 text-xs font-medium text-foreground hover:border-accent/70 hover:bg-accent/18 active:scale-[0.98] sm:h-11 sm:px-5 sm:text-sm"
+                  >
+                    <Camera className="h-4 w-4 text-accent" strokeWidth={1.75} />
+                    <span>{t("viewShots")}</span>
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="default"
+                    asChild
+                    className="h-9 rounded-lg border-white/15 bg-transparent px-4 text-xs font-medium text-foreground hover:bg-white/[0.06] active:scale-[0.98] sm:h-11 sm:px-6 sm:text-sm"
+                  >
+                    <a href={profile.github} target="_blank" rel="noopener noreferrer">
+                      <Github className="h-4 w-4" strokeWidth={1.75} />
+                      {t("github")}
+                    </a>
+                  </Button>
+                )}
 
                 <button
                   type="button"

@@ -20,9 +20,9 @@ export type HeroModelId =
   | "violin"
   | "camera"
 
-export const HERO_MODE_ORDER: HeroModeId[] = ["tech", "music", "photo"]
+const HERO_MODE_ORDER: HeroModeId[] = ["tech", "music", "photo"]
 
-export const MODELS_BY_MODE: Record<HeroModeId, readonly HeroModelId[]> = {
+const MODELS_BY_MODE: Record<HeroModeId, readonly HeroModelId[]> = {
   tech: ["laptop", "audit"],
   music: ["piano", "guitar", "flute", "violin"],
   photo: ["camera"],
@@ -59,6 +59,7 @@ interface HeroModeContextValue {
   nextModel: () => void
   prevModel: () => void
   setModelIndex: (index: number) => void
+  selectModeAndModel: (nextMode: HeroModeId, nextModel: HeroModelId) => void
 }
 
 const HeroModeContext = createContext<HeroModeContextValue | null>(null)
@@ -123,6 +124,18 @@ export function HeroModeProvider({ children }: { children: React.ReactNode }) {
     [mode],
   )
 
+  const selectModeAndModel = useCallback(
+    (nextMode: HeroModeId, nextModelId: HeroModelId) => {
+      const list = MODELS_BY_MODE[nextMode]
+      const targetIdx = list.indexOf(nextModelId)
+      setModeState(nextMode)
+      if (targetIdx >= 0) {
+        setModelIndexByMode((prev) => ({ ...prev, [nextMode]: targetIdx }))
+      }
+    },
+    [],
+  )
+
   const value = useMemo<HeroModeContextValue>(
     () => ({
       mode,
@@ -134,6 +147,7 @@ export function HeroModeProvider({ children }: { children: React.ReactNode }) {
       nextModel,
       prevModel,
       setModelIndex,
+      selectModeAndModel,
     }),
     [
       mode,
@@ -145,6 +159,7 @@ export function HeroModeProvider({ children }: { children: React.ReactNode }) {
       nextModel,
       prevModel,
       setModelIndex,
+      selectModeAndModel,
     ],
   )
 

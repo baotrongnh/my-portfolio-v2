@@ -2,7 +2,19 @@
 
 import { useRef, useState } from "react"
 import { motion, useInView, useReducedMotion } from "motion/react"
-import { ExternalLink, Facebook, Github, Info, Mail, MapPin, Phone, Send } from "lucide-react"
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  Facebook,
+  Github,
+  Info,
+  Linkedin,
+  Mail,
+  MapPin,
+  Phone,
+  Send,
+} from "lucide-react"
 import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import {
@@ -26,6 +38,31 @@ export default function ContactSection() {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [message, setMessage] = useState("")
+  const [copiedField, setCopiedField] = useState<"email" | "phone" | null>(null)
+  const copyTimerRef = useRef<number | null>(null)
+
+  const handleCopy = async (field: "email" | "phone", value: string) => {
+    try {
+      await navigator.clipboard.writeText(value)
+    } catch {
+      const textarea = document.createElement("textarea")
+      textarea.value = value
+      textarea.style.position = "fixed"
+      textarea.style.opacity = "0"
+      document.body.appendChild(textarea)
+      textarea.select()
+      document.execCommand("copy")
+      document.body.removeChild(textarea)
+    }
+    setCopiedField(field)
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current)
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopiedField(null)
+      copyTimerRef.current = null
+    }, 2000)
+  }
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -64,17 +101,37 @@ export default function ContactSection() {
             </p>
 
             <div className="mt-4 divide-y divide-white/[0.08] border-y border-white/[0.08] sm:mt-6">
-              <div className="flex items-center gap-3 py-2 sm:py-3">
-                <Mail className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
-                <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">{t("email")}</p>
-                  <a
-                    href="mailto:nhbaotrong@gmail.com"
-                    className="break-all text-sm font-medium text-foreground transition-colors hover:text-accent"
-                  >
-                    nhbaotrong@gmail.com
-                  </a>
+              <div className="flex items-center justify-between gap-3 py-2 sm:py-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <Mail className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+                  <div className="min-w-0">
+                    <p className="text-xs text-muted-foreground">{t("email")}</p>
+                    <a
+                      href="mailto:nhbaotrong@gmail.com"
+                      className="break-all text-sm font-medium text-foreground transition-colors hover:text-accent"
+                    >
+                      nhbaotrong@gmail.com
+                    </a>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => void handleCopy("email", "nhbaotrong@gmail.com")}
+                  aria-label={`${t("copy")} ${t("email")}`}
+                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-accent/45 hover:bg-accent/10 hover:text-foreground"
+                >
+                  {copiedField === "email" ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-accent" strokeWidth={2} />
+                      <span className="text-accent">{t("copied")}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      <span className="hidden sm:inline">{t("copy")}</span>
+                    </>
+                  )}
+                </button>
               </div>
 
               <div className="flex items-center gap-3 py-2 sm:py-3">
@@ -85,21 +142,41 @@ export default function ContactSection() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 py-2 sm:py-3">
-                <Phone className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
-                <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">{t("phone")}</p>
-                  <a
-                    href="tel:+84332667829"
-                    className="text-sm font-medium text-foreground transition-colors hover:text-accent"
-                  >
-                    +84 332 667 829
-                  </a>
+              <div className="flex items-center justify-between gap-3 py-2 sm:py-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <Phone className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+                  <div className="min-w-0">
+                    <p className="text-xs text-muted-foreground">{t("phone")}</p>
+                    <a
+                      href="tel:+84332667829"
+                      className="text-sm font-medium text-foreground transition-colors hover:text-accent"
+                    >
+                      +84 332 667 829
+                    </a>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => void handleCopy("phone", "+84332667829")}
+                  aria-label={`${t("copy")} ${t("phone")}`}
+                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-accent/45 hover:bg-accent/10 hover:text-foreground"
+                >
+                  {copiedField === "phone" ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-accent" strokeWidth={2} />
+                      <span className="text-accent">{t("copied")}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      <span className="hidden sm:inline">{t("copy")}</span>
+                    </>
+                  )}
+                </button>
               </div>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2.5 sm:mt-5">
+            <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-5">
               <a
                 href="https://github.com/baotrongnh"
                 target="_blank"
@@ -109,6 +186,16 @@ export default function ContactSection() {
               >
                 <Github className="h-4 w-4" strokeWidth={1.75} />
                 <span>GitHub</span>
+              </a>
+              <a
+                href="https://www.linkedin.com/in/baotrongnh"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="LinkedIn"
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-white/12 px-3 text-xs font-medium text-foreground/85 transition-colors hover:bg-white/[0.06] hover:text-foreground"
+              >
+                <Linkedin className="h-4 w-4" strokeWidth={1.75} />
+                <span>LinkedIn</span>
               </a>
               <a
                 href="https://www.facebook.com/baotrong.nguyenhuynh.52/"

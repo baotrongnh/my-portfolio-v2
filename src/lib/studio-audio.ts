@@ -9,7 +9,7 @@ import { preloadChoreography } from "./instrument-choreography"
 
 export type InstrumentModelId = "piano" | "guitar" | "flute" | "violin"
 
-export const INSTRUMENT_AUDIO_SRC: Record<InstrumentModelId, string> = {
+const INSTRUMENT_AUDIO_SRC: Record<InstrumentModelId, string> = {
   piano: "/audio/piano.mp3",
   guitar: "/audio/guitar.mp3",
   flute: "/audio/flute.mp3",
@@ -266,10 +266,6 @@ export function getInstrumentPlaybackState(id: InstrumentModelId): {
     duration: Number.isFinite(entry.audio.duration) ? entry.audio.duration : 0,
     playing: true,
   }
-}
-
-export function getPlayingInstrument(): InstrumentModelId | null {
-  return currentInstrument
 }
 
 export function stopInstrumentTrack(resumeBgm = true) {

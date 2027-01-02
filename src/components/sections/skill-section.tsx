@@ -2,8 +2,9 @@
 
 import { useMemo, useRef, useState } from "react"
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react"
-import { useLocale } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import {
+  ArrowUpRight,
   Braces,
   ChevronRight,
   Code2,
@@ -11,10 +12,18 @@ import {
   Layers3,
   Paintbrush,
   Server,
+  ShieldCheck,
   Sparkles,
   Workflow,
+  X,
 } from "lucide-react"
-import { getSkillContent, type SkillCategoryKey } from "@/lib/skills"
+import { useSectionActions } from "@/components/providers/active-section-provider"
+import { getProjects, type Project } from "@/lib/projects"
+import {
+  getProjectsForSkill,
+  getSkillContent,
+  type SkillCategoryKey,
+} from "@/lib/skills"
 import { cn } from "@/lib/utils"
 
 const EASE_UI = [0.16, 1, 0.3, 1] as const
@@ -31,13 +40,14 @@ const DESKTOP_BENTO_ORDER: SkillCategoryMeta[] = [
   { key: "frontend", icon: Code2, desktopSpan: "lg:col-span-5", featured: true },
   { key: "backend", icon: Server, desktopSpan: "lg:col-span-4" },
   { key: "languages", icon: Braces, desktopSpan: "lg:col-span-3" },
-  // Row 2 — UI, Data & State (4 + 5 + 3 = 12)
+  // Row 2 — UI, Data & State (4 + 4 + 4 = 12)
   { key: "styling", icon: Paintbrush, desktopSpan: "lg:col-span-4" },
-  { key: "databases", icon: Database, desktopSpan: "lg:col-span-5" },
-  { key: "state", icon: Workflow, desktopSpan: "lg:col-span-3" },
-  // Row 3 — AI & Workflow (6 + 6 = 12)
-  { key: "ai", icon: Sparkles, desktopSpan: "lg:col-span-6" },
-  { key: "tools", icon: Layers3, desktopSpan: "lg:col-span-6" },
+  { key: "databases", icon: Database, desktopSpan: "lg:col-span-4" },
+  { key: "state", icon: Workflow, desktopSpan: "lg:col-span-4" },
+  // Row 3 — AI, Tools & New IT Audit Catalog (5 + 4 + 3 = 12)
+  { key: "ai", icon: Sparkles, desktopSpan: "lg:col-span-5" },
+  { key: "tools", icon: Layers3, desktopSpan: "lg:col-span-4" },
+  { key: "audit", icon: ShieldCheck, desktopSpan: "lg:col-span-3" },
 ]
 
 const ICON_BY_KEY: Record<SkillCategoryKey, typeof Braces> = {
@@ -49,6 +59,7 @@ const ICON_BY_KEY: Record<SkillCategoryKey, typeof Braces> = {
   state: Workflow,
   ai: Sparkles,
   tools: Layers3,
+  audit: ShieldCheck,
 }
 
 interface MobileDomainGroup {
@@ -70,19 +81,43 @@ const MOBILE_DOMAINS: MobileDomainGroup[] = [
   },
   {
     id: "tools",
-    label: { en: "AI & Tools", vi: "AI & Công cụ" },
-    keys: ["ai", "tools"],
+    label: { en: "AI & Audit", vi: "AI & Khác" },
+    keys: ["ai", "tools", "audit"],
   },
 ]
 
 export default function SkillSection() {
   const locale = useLocale()
   const isVi = locale === "vi"
+  const t = useTranslations("SkillSection")
   const content = getSkillContent(locale)
+  const projects = useMemo(() => getProjects(locale), [locale])
+  const { openProjectByKey } = useSectionActions()
+
   const ref = useRef<HTMLDivElement>(null)
   const [activeDomainIndex, setActiveDomainIndex] = useState(0)
+  const [selectedSkill, setSelectedSkill] = useState<string | null>(null)
   const isInView = useInView(ref, { once: true, amount: 0.2 })
   const prefersReducedMotion = useReducedMotion()
+
+  // Precompute skill -> matching projects map cleanly once per locale
+  const projectsBySkill = useMemo(() => {
+    const map = new Map<string, Project[]>()
+    DESKTOP_BENTO_ORDER.forEach(({ key }) => {
+      content.skills[key].items.forEach((item) => {
+        const matches = getProjectsForSkill(item, projects)
+        if (matches.length > 0) {
+          map.set(item, matches)
+        }
+      })
+    })
+    return map
+  }, [content, projects])
+
+  const selectedProjects = useMemo(
+    () => (selectedSkill ? (projectsBySkill.get(selectedSkill) ?? []) : []),
+    [selectedSkill, projectsBySkill],
+  )
 
   const totalSkillsCount = useMemo(
     () =>
@@ -101,6 +136,70 @@ export default function SkillSection() {
   const nextDomainIndex = (activeDomainIndex + 1) % MOBILE_DOMAINS.length
   const nextDomain = MOBILE_DOMAINS[nextDomainIndex]
 
+  const toggleSkill = (skill: string) => {
+    if (!projectsBySkill.has(skill)) return
+    setSelectedSkill((prev) => (prev === skill ? null : skill))
+  }
+
+  const handleJumpToProject = (projectKey: string) => {
+    setSelectedSkill(null)
+    openProjectByKey(projectKey)
+  }
+
+  const renderSkillChip = (
+    categoryKey: SkillCategoryKey,
+    item: string,
+    featured = false,
+    compact = false,
+  ) => {
+    const matches = projectsBySkill.get(item)
+    const isInteractive = Boolean(matches && matches.length > 0)
+    const isSelected = selectedSkill === item
+
+    if (!isInteractive) {
+      return (
+        <span
+          key={`${categoryKey}-${item}`}
+          className={cn(
+            "rounded-md font-medium text-foreground/82",
+            compact ? "px-2.5 py-1 text-xs" : "px-2.5 py-1 text-xs lg:text-[13px]",
+            featured ? "bg-white/[0.06]" : "bg-white/[0.04]",
+          )}
+        >
+          {item}
+        </span>
+      )
+    }
+
+    return (
+      <button
+        key={`${categoryKey}-${item}`}
+        type="button"
+        onClick={() => toggleSkill(item)}
+        aria-pressed={isSelected}
+        title={t("usedIn", { count: matches!.length })}
+        className={cn(
+          "inline-flex items-center gap-1.5 rounded-md border font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          compact ? "px-2.5 py-1 text-xs" : "px-2.5 py-1 text-xs lg:text-[13px]",
+          isSelected
+            ? "border-accent/70 bg-accent/15 text-foreground"
+            : featured
+              ? "border-white/[0.09] bg-white/[0.07] text-foreground/92 hover:border-accent/50 hover:bg-accent/10 hover:text-foreground"
+              : "border-white/[0.07] bg-white/[0.05] text-foreground/90 hover:border-accent/50 hover:bg-accent/10 hover:text-foreground",
+        )}
+      >
+        <span>{item}</span>
+        <span
+          aria-hidden="true"
+          className={cn(
+            "h-1.5 w-1.5 rounded-full transition-colors",
+            isSelected ? "bg-accent" : "bg-accent/65",
+          )}
+        />
+      </button>
+    )
+  }
+
   return (
     <section id="skill" className="snap-section viewport-fit-section">
       <div ref={ref} className="section-inner">
@@ -108,15 +207,15 @@ export default function SkillSection() {
           initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
           animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
           transition={{ duration: 0.45, ease: EASE_UI }}
-          className="flex h-full max-h-[660px] min-h-0 w-full flex-col md:max-h-[760px] lg:max-h-[610px]"
+          className="relative flex h-full max-h-[660px] min-h-0 w-full flex-col md:max-h-[760px] lg:max-h-[615px]"
         >
           {/* Section Header */}
-          <div className="mb-3 flex shrink-0 flex-col justify-between gap-1 md:mb-5 md:flex-row md:items-end lg:mb-5">
+          <div className="mb-3 flex shrink-0 flex-col justify-between gap-1 md:mb-4 md:flex-row md:items-end lg:mb-5">
             <div>
               <h2 className="text-xl font-semibold tracking-[-0.025em] leading-[1.12] text-foreground sm:text-2xl md:text-3xl lg:text-[2.25rem]">
                 {content.title} {content.titleHighlight}
               </h2>
-              <p className="mt-1 line-clamp-2 max-w-[56ch] text-xs leading-[1.45] text-muted-foreground sm:text-sm lg:mt-1.5 lg:text-[15px]">
+              <p className="mt-1 line-clamp-2 max-w-[60ch] text-xs leading-[1.45] text-muted-foreground sm:text-sm lg:mt-1.5 lg:text-[15px]">
                 {content.description}
               </p>
             </div>
@@ -145,7 +244,10 @@ export default function SkillSection() {
                     type="button"
                     role="tab"
                     aria-selected={isActive}
-                    onClick={() => setActiveDomainIndex(index)}
+                    onClick={() => {
+                      setActiveDomainIndex(index)
+                      setSelectedSkill(null)
+                    }}
                     className={cn(
                       "relative flex min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       isActive
@@ -191,18 +293,21 @@ export default function SkillSection() {
                     const category = content.skills[key]
                     const Icon = ICON_BY_KEY[key]
                     const isLead = idx === 0
+                    const isCatalogOnly = category.items.length === 0
 
                     return (
                       <div
                         key={key}
-                        className="flex flex-1 flex-col justify-center px-4 py-3.5"
+                        className="flex flex-1 flex-col justify-center px-4 py-3"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-2">
                             <Icon
                               className={cn(
                                 "h-4 w-4 shrink-0",
-                                isLead ? "text-accent" : "text-muted-foreground",
+                                isLead || isCatalogOnly
+                                  ? "text-accent"
+                                  : "text-muted-foreground",
                               )}
                               strokeWidth={1.75}
                               aria-hidden="true"
@@ -211,21 +316,28 @@ export default function SkillSection() {
                               {category.category}
                             </h3>
                           </div>
-                          <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
-                            {category.items.length}
-                          </span>
+                          {isCatalogOnly ? (
+                            <span className="shrink-0 rounded-full border border-accent/35 bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">
+                              {t("exploringBadge")}
+                            </span>
+                          ) : (
+                            <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                              {category.items.length}
+                            </span>
+                          )}
                         </div>
 
-                        <div className="mt-2.5 flex flex-wrap gap-1.5">
-                          {category.items.map((item) => (
-                            <span
-                              key={`${key}-${item}`}
-                              className="rounded-md bg-white/[0.05] px-2.5 py-1 text-xs font-medium text-foreground/88"
-                            >
-                              {item}
-                            </span>
-                          ))}
-                        </div>
+                        {isCatalogOnly && category.note ? (
+                          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                            {category.note}
+                          </p>
+                        ) : (
+                          <div className="mt-2.5 flex flex-wrap gap-1.5">
+                            {category.items.map((item) =>
+                              renderSkillChip(key, item, isLead, true),
+                            )}
+                          </div>
+                        )}
                       </div>
                     )
                   })}
@@ -236,7 +348,10 @@ export default function SkillSection() {
                 <span className="tabular-nums">{summaryLabel}</span>
                 <button
                   type="button"
-                  onClick={() => setActiveDomainIndex(nextDomainIndex)}
+                  onClick={() => {
+                    setActiveDomainIndex(nextDomainIndex)
+                    setSelectedSkill(null)
+                  }}
                   className="inline-flex items-center gap-1 font-medium text-foreground/85 transition-colors hover:text-accent"
                 >
                   <span>{isVi ? nextDomain.label.vi : nextDomain.label.en}</span>
@@ -246,29 +361,30 @@ export default function SkillSection() {
             </div>
           </div>
 
-          {/* Tablet (2x4) & Desktop (12-col Asymmetric 3-Row Architectural Bento) */}
-          <div className="hidden min-h-0 flex-1 gap-px overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.08] md:grid md:grid-cols-2 md:grid-rows-4 lg:grid-cols-12 lg:grid-rows-[1.15fr_1fr_1fr]">
+          {/* Tablet (3x3) & Desktop (12-col Asymmetric 3-Row Architectural Bento) */}
+          <div className="hidden min-h-0 flex-1 gap-px overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.08] md:grid md:grid-cols-3 md:grid-rows-3 lg:grid-cols-12 lg:grid-rows-[1.12fr_1fr_1fr]">
             {DESKTOP_BENTO_ORDER.map((entry) => {
               const category = content.skills[entry.key]
               const Icon = entry.icon
+              const isCatalogOnly = category.items.length === 0
 
               return (
                 <article
                   key={entry.key}
                   className={cn(
-                    "group flex h-full min-h-0 flex-col justify-start gap-3.5 p-4 transition-colors duration-150 lg:gap-4 lg:p-5 xl:p-6",
+                    "group flex h-full min-h-0 flex-col justify-start gap-3 p-4 transition-colors duration-150 lg:gap-3.5 lg:p-5",
                     entry.desktopSpan,
                     entry.featured
                       ? "bg-card hover:bg-[#19191f]"
                       : "bg-background hover:bg-card/85",
                   )}
                 >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
                       <Icon
                         className={cn(
                           "h-4 w-4 shrink-0 transition-colors",
-                          entry.featured
+                          entry.featured || isCatalogOnly
                             ? "text-accent"
                             : "text-muted-foreground group-hover:text-foreground/80",
                         )}
@@ -279,30 +395,80 @@ export default function SkillSection() {
                         {category.category}
                       </h3>
                     </div>
-                    <span className="shrink-0 text-xs text-muted-foreground/80 tabular-nums">
-                      {category.items.length}
-                    </span>
+                    {isCatalogOnly ? (
+                      <span className="shrink-0 rounded-full border border-accent/35 bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">
+                        {t("exploringBadge")}
+                      </span>
+                    ) : (
+                      <span className="shrink-0 text-xs text-muted-foreground/80 tabular-nums">
+                        {category.items.length}
+                      </span>
+                    )}
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5 lg:gap-2">
-                    {category.items.map((item) => (
-                      <span
-                        key={`${entry.key}-${item}`}
-                        className={cn(
-                          "rounded-md px-2.5 py-1 text-xs font-medium text-foreground/88 lg:text-[13px]",
-                          entry.featured
-                            ? "bg-white/[0.06]"
-                            : "bg-white/[0.04]",
-                        )}
-                      >
-                        {item}
-                      </span>
-                    ))}
-                  </div>
+                  {isCatalogOnly && category.note ? (
+                    <p className="text-xs leading-relaxed text-muted-foreground lg:text-[13px]">
+                      {category.note}
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5 lg:gap-2">
+                      {category.items.map((item) =>
+                        renderSkillChip(entry.key, item, entry.featured),
+                      )}
+                    </div>
+                  )}
                 </article>
               )
             })}
           </div>
+
+          {/* Floating Interactive Skill -> Matching Projects Dock (zero layout shift!) */}
+          <AnimatePresence>
+            {selectedSkill && selectedProjects.length > 0 && (
+              <motion.div
+                key={`skill-links-${selectedSkill}`}
+                initial={
+                  prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }
+                }
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={
+                  prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98 }
+                }
+                transition={{ duration: 0.2, ease: EASE_UI }}
+                className="absolute inset-x-0 bottom-2 z-20 mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/40 bg-[#15151c]/96 px-3.5 py-2 shadow-[0_14px_40px_rgba(0,0,0,0.6)] backdrop-blur-xl sm:px-4 md:-bottom-12"
+              >
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 sm:gap-2">
+                  <span className="text-xs font-semibold text-accent">
+                    {selectedSkill}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    · {t("usedIn", { count: selectedProjects.length })}:
+                  </span>
+                  {selectedProjects.map((project) => (
+                    <button
+                      key={`skill-jump-${project.key}`}
+                      type="button"
+                      onClick={() => handleJumpToProject(project.key)}
+                      aria-label={`${t("jumpHint")}: ${project.title}`}
+                      className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:border-accent/65 hover:bg-accent/15 hover:text-foreground"
+                    >
+                      <span>{project.title}</span>
+                      <ArrowUpRight className="h-3 w-3 text-accent" strokeWidth={2} />
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedSkill(null)}
+                  aria-label={t("clearFilter")}
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
+                >
+                  <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </motion.div>
       </div>
     </section>

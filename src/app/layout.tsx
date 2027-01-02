@@ -1,10 +1,11 @@
 import { Dock } from "@/components/layout/dock";
+import { AppModals } from "@/components/layout/app-modals";
 import { BackgroundMusic } from "@/components/layout/background-music";
 import { MobileTopChrome } from "@/components/layout/mobile-top-chrome";
+import { SectionProgressRail } from "@/components/layout/section-progress-rail";
 import { SplashScreen } from "@/components/layout/splash-screen";
 import { ActiveSectionProvider } from "@/components/providers/active-section-provider";
 import { HeroModeProvider } from "@/components/providers/hero-mode-provider";
-import { ThemeProvider } from "@/components/providers/theme-provider";
 import { absoluteUrl, siteConfig } from "@/lib/site";
 import type { Metadata, Viewport } from "next";
 import { getLocale, getMessages } from "next-intl/server";
@@ -88,6 +89,33 @@ export default async function RootLayout({
   const locale = await getLocale();
   const messages = await getMessages();
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Person",
+        name: siteConfig.name,
+        alternateName: ["Bao Trong", "NHBT", "Nguyễn Huỳnh Bảo Trọng"],
+        url: siteConfig.url,
+        image: absoluteUrl(siteConfig.image),
+        jobTitle: siteConfig.role,
+        email: `mailto:${siteConfig.email}`,
+        sameAs: [siteConfig.github, siteConfig.linkedin, siteConfig.messenger],
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: "Ho Chi Minh City",
+          addressCountry: "VN",
+        },
+      },
+      {
+        "@type": "WebSite",
+        name: `${siteConfig.name} Portfolio`,
+        url: siteConfig.url,
+        inLanguage: ["en", "vi"],
+      },
+    ],
+  };
+
   return (
     <html lang={locale} className="dark" style={{ colorScheme: "dark" }} suppressHydrationWarning>
       <head>
@@ -97,21 +125,25 @@ export default async function RootLayout({
           as="fetch"
           crossOrigin="anonymous"
         />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}
       >
         <NextIntlClientProvider locale={locale} messages={messages}>
-          <ThemeProvider>
-            <ActiveSectionProvider>
-              <HeroModeProvider>
-                <SplashScreen>{children}</SplashScreen>
-                <MobileTopChrome />
-                <Dock />
-                <BackgroundMusic />
-              </HeroModeProvider>
-            </ActiveSectionProvider>
-          </ThemeProvider>
+          <ActiveSectionProvider>
+            <HeroModeProvider>
+              <SplashScreen>{children}</SplashScreen>
+              <MobileTopChrome />
+              <Dock />
+              <SectionProgressRail />
+              <BackgroundMusic />
+              <AppModals />
+            </HeroModeProvider>
+          </ActiveSectionProvider>
         </NextIntlClientProvider>
       </body>
     </html>

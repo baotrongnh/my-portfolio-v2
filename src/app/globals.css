@@ -279,6 +279,11 @@ html[data-hero-mode="photo"] {
   isolation: isolate;
 }
 
+/* Allow the live 3D Sony α7 IV stage to rise cleanly above Dock & chrome during focused photo inspect */
+html[data-camera-focus="true"] .hero-section {
+  isolation: auto;
+}
+
 .hero-grid {
   position: absolute;
   inset: 0;
@@ -318,6 +323,11 @@ html[data-hero-mode="photo"] {
   width: 440px;
   height: 440px;
   animation-delay: -5s;
+}
+
+/* Pause ambient Hero background drift while scrolled away from Hero */
+html[data-active-section]:not([data-active-section="hero"]) .hero-glow {
+  animation-play-state: paused;
 }
 
 .developer-gradient {
