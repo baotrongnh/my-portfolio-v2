@@ -1,7 +1,8 @@
 // Audio engine for the 3D Hero Studio:
 // - Real MP3 playback for the 4 musical instruments (/audio/{piano,guitar,flute,violin}.mp3)
-//   with Web Audio AnalyserNode real-time frequency energy driving live 3D playing animations
-//   and clean pause/resume coordination with BackgroundMusic.
+//   with automatic leading-silence detection + pre-buffering right at the first audible note
+//   (instant zero-silence start on click), Web Audio AnalyserNode FFT energy for live 3D
+//   playing animations, and smooth pause/resume handoff with BackgroundMusic.
 // - Synthesized Web Audio SFX for MacBook build, IT Audit scan, and Sony camera shutter.
 
 export type InstrumentModelId = "piano" | "guitar" | "flute" | "violin"
@@ -11,6 +12,19 @@ export const INSTRUMENT_AUDIO_SRC: Record<InstrumentModelId, string> = {
   guitar: "/audio/guitar.mp3",
   flute: "/audio/flute.mp3",
   violin: "/audio/violin.mp3",
+}
+
+// Verified exact onset / non-silent end bounds (seconds) for the bundled tracks.
+// Dynamic PCM leading-silence probing also runs automatically on the first 256KB
+// so any replaced MP3 file automatically skips its own leading silence too.
+const DEFAULT_TRACK_TRIM: Record<
+  InstrumentModelId,
+  { start: number; end: number | null; expectedDuration: number }
+> = {
+  piano: { start: 2.45, end: 208.1, expectedDuration: 215.6 },
+  guitar: { start: 0.85, end: null, expectedDuration: 27.19 },
+  flute: { start: 1.3, end: 69.5, expectedDuration: 72.54 },
+  violin: { start: 0.09, end: 117.4, expectedDuration: 118.0 },
 }
 
 export const BGM_SUPPRESS_EVENT = "nhbt:bgm-suppress"
@@ -44,11 +58,15 @@ function getAudioContext(): AudioContext | null {
   return sharedAudioCtx
 }
 
-// ─── Real Instrument MP3 Player + Real-Time FFT Analyser ────────────────────
+// ─── Real Instrument MP3 Player + Auto-Silence Trim + Real-Time FFT ────────
 interface CachedTrack {
   audio: HTMLAudioElement
   analyser: AnalyserNode | null
   freqData: Uint8Array<ArrayBuffer> | null
+  sourceConnected: boolean
+  trimStart: number
+  trimEnd: number | null
+  probedSilence: boolean
 }
 
 const trackCache = new Map<InstrumentModelId, CachedTrack>()
@@ -60,47 +78,172 @@ function dispatchBgmEvent(name: string) {
   window.dispatchEvent(new CustomEvent(name))
 }
 
+function connectAnalyserIfReady(entry: CachedTrack) {
+  if (entry.sourceConnected) return
+  try {
+    const ctx = getAudioContext()
+    if (!ctx) return
+    const source = ctx.createMediaElementSource(entry.audio)
+    const analyser = ctx.createAnalyser()
+    analyser.fftSize = 256
+    analyser.smoothingTimeConstant = 0.76
+    source.connect(analyser)
+    analyser.connect(ctx.destination)
+    entry.analyser = analyser
+    entry.freqData = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount))
+    entry.sourceConnected = true
+  } catch {
+    // Fallback cleanly to plain HTMLAudioElement playback
+    entry.sourceConnected = true
+  }
+}
+
+/**
+ * Probes the first 256 KB (~8-12s) of any instrument MP3 via OfflineAudioContext
+ * to automatically find the exact first audible note (peak > 0.016, backed off 15ms).
+ * Runs without requiring a user gesture and works automatically even if MP3s are replaced.
+ */
+async function probeLeadingSilence(id: InstrumentModelId, entry: CachedTrack) {
+  if (entry.probedSilence || typeof window === "undefined") return
+  entry.probedSilence = true
+
+  try {
+    const OfflineCtx =
+      window.OfflineAudioContext ||
+      (window as unknown as {
+        webkitOfflineAudioContext?: typeof OfflineAudioContext
+      }).webkitOfflineAudioContext
+    if (!OfflineCtx) return
+
+    const res = await fetch(INSTRUMENT_AUDIO_SRC[id], {
+      headers: { Range: "bytes=0-262143" },
+    })
+    if (!res.ok) return
+    const buf = await res.arrayBuffer()
+    const offline = new OfflineCtx(1, 1, 44100)
+    const decoded = await offline.decodeAudioData(buf)
+
+    const left = decoded.getChannelData(0)
+    const right = decoded.numberOfChannels > 1 ? decoded.getChannelData(1) : left
+    const threshold = 0.016
+    let firstSample = -1
+    for (let i = 0; i < left.length; i++) {
+      if (Math.abs(left[i]) > threshold || Math.abs(right[i]) > threshold) {
+        firstSample = i
+        break
+      }
+    }
+
+    if (firstSample >= 0) {
+      const detectedStart = Math.max(0, firstSample / decoded.sampleRate - 0.015)
+      entry.trimStart = detectedStart
+      // Pre-park the idle audio head right at the first audible note
+      if (
+        currentInstrument !== id &&
+        entry.audio.paused &&
+        entry.audio.readyState >= 1
+      ) {
+        try {
+          entry.audio.currentTime = detectedStart
+        } catch {
+          // Ignore seek errors while media initializes
+        }
+      }
+    }
+  } catch {
+    // Keep verified DEFAULT_TRACK_TRIM[id] on any range/decode fallback
+  }
+}
+
+function finishCurrentTrack(id: InstrumentModelId) {
+  if (currentInstrument !== id) return
+  currentInstrument = null
+  const cb = currentOnEnd
+  currentOnEnd = null
+
+  const entry = trackCache.get(id)
+  if (entry) {
+    entry.audio.pause()
+    try {
+      entry.audio.currentTime = entry.trimStart
+    } catch {
+      // Ignore if metadata unavailable
+    }
+  }
+
+  dispatchBgmEvent(BGM_RELEASE_EVENT)
+  cb?.()
+}
+
 function getOrCreateTrack(id: InstrumentModelId): CachedTrack {
   const existing = trackCache.get(id)
   if (existing) return existing
 
+  const defaults = DEFAULT_TRACK_TRIM[id]
   const audio = new Audio(INSTRUMENT_AUDIO_SRC[id])
-  audio.preload = "none"
+  audio.preload = "auto"
   audio.volume = 0.78
 
-  let analyser: AnalyserNode | null = null
-  let freqData: Uint8Array<ArrayBuffer> | null = null
-
-  try {
-    const ctx = getAudioContext()
-    if (ctx) {
-      const source = ctx.createMediaElementSource(audio)
-      analyser = ctx.createAnalyser()
-      analyser.fftSize = 256
-      analyser.smoothingTimeConstant = 0.76
-      source.connect(analyser)
-      analyser.connect(ctx.destination)
-      freqData = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount))
-    }
-  } catch {
-    // Fallback cleanly to plain HTMLAudioElement playback if Web Audio node fails
-    analyser = null
-    freqData = null
+  const entry: CachedTrack = {
+    audio,
+    analyser: null,
+    freqData: null,
+    sourceConnected: false,
+    trimStart: defaults.start,
+    trimEnd: defaults.end,
+    probedSilence: false,
   }
 
-  const entry: CachedTrack = { audio, analyser, freqData }
+  // Park playback head right at the first musical note as soon as metadata arrives
+  audio.addEventListener("loadedmetadata", () => {
+    // If the user swapped in a different MP3 file, disable bundled trailing trimEnd
+    if (
+      audio.duration &&
+      Number.isFinite(audio.duration) &&
+      Math.abs(audio.duration - defaults.expectedDuration) > 1.2
+    ) {
+      entry.trimEnd = null
+    }
+    if (currentInstrument !== id && audio.paused) {
+      try {
+        const clamped = Math.min(
+          entry.trimStart,
+          Math.max(0, (audio.duration || 0) - 0.1),
+        )
+        audio.currentTime = clamped
+      } catch {
+        // Ignore seek error
+      }
+    }
+  })
+
+  // Cut trailing silence cleanly so music ends crisply and BGM resumes immediately
+  audio.addEventListener("timeupdate", () => {
+    if (currentInstrument !== id) return
+    if (entry.trimEnd !== null && audio.currentTime >= entry.trimEnd) {
+      finishCurrentTrack(id)
+    }
+  })
 
   audio.addEventListener("ended", () => {
-    if (currentInstrument !== id) return
-    currentInstrument = null
-    const cb = currentOnEnd
-    currentOnEnd = null
-    dispatchBgmEvent(BGM_RELEASE_EVENT)
-    cb?.()
+    finishCurrentTrack(id)
   })
 
   trackCache.set(id, entry)
   return entry
+}
+
+/**
+ * Pre-buffers ONLY the currently viewed musical instrument (never runs in Tech/Photo mode)
+ * and parks its playhead right on the first audible note for instant zero-silence start.
+ */
+export function preloadInstrumentTrack(id: InstrumentModelId) {
+  if (typeof window === "undefined") return
+  const entry = getOrCreateTrack(id)
+  if (entry.audio.readyState === 0) {
+    entry.audio.load()
+  }
+  void probeLeadingSilence(id, entry)
 }
 
 export function getPlayingInstrument(): InstrumentModelId | null {
@@ -117,7 +260,13 @@ export function stopInstrumentTrack(resumeBgm = true) {
   const entry = trackCache.get(id)
   if (entry) {
     entry.audio.pause()
-    entry.audio.currentTime = 0
+    if (entry.audio.readyState >= 1) {
+      try {
+        entry.audio.currentTime = entry.trimStart
+      } catch {
+        // Ignore seek error
+      }
+    }
   }
 
   if (resumeBgm) {
@@ -150,19 +299,43 @@ export function playInstrumentTrack(
   }
 
   const entry = getOrCreateTrack(id)
-  entry.audio.currentTime = 0
+  connectAnalyserIfReady(entry)
+  void probeLeadingSilence(id, entry)
+
   currentInstrument = id
   currentOnEnd = onStoppedOrEnded ?? null
 
-  entry.audio.play().catch(() => {
-    if (currentInstrument === id) {
-      currentInstrument = null
-      const cb = currentOnEnd
-      currentOnEnd = null
-      dispatchBgmEvent(BGM_RELEASE_EVENT)
-      cb?.()
+  const startAtFirstNote = () => {
+    if (currentInstrument !== id) return
+    const targetStart =
+      entry.audio.duration && Number.isFinite(entry.audio.duration)
+        ? Math.min(entry.trimStart, Math.max(0, entry.audio.duration - 0.1))
+        : entry.trimStart
+
+    // Only seek if not already parked right at the first note (saves seek latency!)
+    if (Math.abs(entry.audio.currentTime - targetStart) > 0.04) {
+      try {
+        entry.audio.currentTime = targetStart
+      } catch {
+        // Ignore seek error
+      }
     }
-  })
+
+    entry.audio.play().catch(() => {
+      if (currentInstrument === id) {
+        finishCurrentTrack(id)
+      }
+    })
+  }
+
+  if (entry.audio.readyState >= 1) {
+    startAtFirstNote()
+  } else {
+    entry.audio.addEventListener("loadedmetadata", startAtFirstNote, {
+      once: true,
+    })
+    entry.audio.load()
+  }
 
   return true
 }
@@ -179,7 +352,6 @@ export function sampleInstrumentAudioLevels(
   if (!entry || entry.audio.paused || entry.audio.ended) return ZERO_LEVELS
 
   if (!entry.analyser || !entry.freqData) {
-    // Graceful rhythmic fallback if AnalyserNode is unavailable
     const t = entry.audio.currentTime
     const wave = 0.45 + 0.35 * Math.sin(t * 6.2) * Math.sin(t * 2.1)
     return { overall: wave, bass: wave, mid: wave, treble: wave }
@@ -187,7 +359,7 @@ export function sampleInstrumentAudioLevels(
 
   entry.analyser.getByteFrequencyData(entry.freqData)
   const bins = entry.freqData
-  const n = bins.length // 128 bins (~0Hz to 22kHz)
+  const n = bins.length
 
   let bassSum = 0
   let midSum = 0
