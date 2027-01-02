@@ -277,58 +277,58 @@ export function createThinkPadExcelTexture(
   canvas.height = H
   const ctx = canvas.getContext("2d")!
 
-  // Clean Excel sheet white backdrop
-  ctx.fillStyle = "#f7f9f8"
+  // Soft anti-glare Excel sheet surface (avoids blinding pure-white blowout on dark studio stage)
+  ctx.fillStyle = "#e8eeeb"
   ctx.fillRect(0, 0, W, H)
 
-  // 1. Classic Microsoft Excel Green Title Bar
-  ctx.fillStyle = "#185c37"
+  // 1. Classic Microsoft Excel Deep Forest Green Title Bar
+  ctx.fillStyle = "#104e2e"
   ctx.fillRect(0, 0, W, 50)
 
   // Excel Green App Badge ("X")
-  ctx.fillStyle = "#217346"
+  ctx.fillStyle = "#1d6f42"
   ctx.beginPath()
   ctx.roundRect(18, 9, 32, 32, 6)
   ctx.fill()
   ctx.fillStyle = "#ffffff"
-  ctx.font = "800 20px sans-serif"
+  ctx.font = "800 21px sans-serif"
   ctx.fillText("X", 27, 32)
 
   ctx.fillStyle = "#ffffff"
-  ctx.font = "600 18px -apple-system, BlinkMacSystemFont, sans-serif"
+  ctx.font = "600 19px -apple-system, BlinkMacSystemFont, sans-serif"
   ctx.fillText("ITGC_Audit_Workpaper_FY26.xlsx  —  Excel", 68, 31)
 
   // Subtle status pill on right of title bar
-  ctx.fillStyle = auditVerified ? "#10b981" : "rgba(255,255,255,0.16)"
+  ctx.fillStyle = auditVerified ? "#059669" : "rgba(255,255,255,0.18)"
   ctx.beginPath()
   ctx.roundRect(W - 320, 11, 206, 28, 14)
   ctx.fill()
   ctx.fillStyle = "#ffffff"
-  ctx.font = "600 14px monospace"
+  ctx.font = "700 14px monospace"
   ctx.fillText(auditVerified ? "✓ AUDIT VERIFIED" : "AutoSave  ON", W - 294, 30)
 
   // Windows window controls (- [] x)
-  ctx.fillStyle = "rgba(255,255,255,0.78)"
+  ctx.fillStyle = "rgba(255,255,255,0.82)"
   ctx.font = "500 20px sans-serif"
   ctx.fillText("—     □     ×", W - 102, 31)
 
   // 2. Compact Ribbon Tabs Bar
-  ctx.fillStyle = "#217346"
+  ctx.fillStyle = "#186239"
   ctx.fillRect(0, 50, W, 42)
   const tabs = ["File", "Home", "Insert", "Formulas", "Data", "Review", "View"]
-  ctx.font = "500 16px -apple-system, BlinkMacSystemFont, sans-serif"
+  ctx.font = "600 16px -apple-system, BlinkMacSystemFont, sans-serif"
   let tabX = 24
   tabs.forEach((tab, idx) => {
     const tw = ctx.measureText(tab).width + 28
     if (idx === 1) {
-      ctx.fillStyle = "#f3f6f4"
+      ctx.fillStyle = "#e6ece8"
       ctx.beginPath()
       ctx.roundRect(tabX - 6, 56, tw, 36, [6, 6, 0, 0])
       ctx.fill()
-      ctx.fillStyle = "#185c37"
+      ctx.fillStyle = "#104e2e"
       ctx.font = "700 16px -apple-system, BlinkMacSystemFont, sans-serif"
     } else {
-      ctx.fillStyle = "rgba(255,255,255,0.88)"
+      ctx.fillStyle = "rgba(255,255,255,0.9)"
       ctx.font = "500 16px -apple-system, BlinkMacSystemFont, sans-serif"
     }
     ctx.fillText(tab, tabX + 8, 78)
@@ -336,31 +336,31 @@ export function createThinkPadExcelTexture(
   })
 
   // 3. Formula Bar
-  ctx.fillStyle = "#eef2f0"
+  ctx.fillStyle = "#dfe6e2"
   ctx.fillRect(0, 92, W, 44)
-  ctx.fillStyle = "#d5ddd8"
+  ctx.fillStyle = "#b8c4bd"
   ctx.fillRect(0, 135, W, 1.5)
 
   // Name box (E2)
-  ctx.fillStyle = "#ffffff"
+  ctx.fillStyle = "#f4f7f5"
   ctx.fillRect(14, 100, 96, 28)
-  ctx.strokeStyle = "#cbd5cf"
-  ctx.lineWidth = 1.2
+  ctx.strokeStyle = "#adbab3"
+  ctx.lineWidth = 1.4
   ctx.strokeRect(14, 100, 96, 28)
-  ctx.fillStyle = "#1f2937"
-  ctx.font = "600 16px monospace"
+  ctx.fillStyle = "#0f172a"
+  ctx.font = "700 16px monospace"
   ctx.fillText("E2", 50, 120)
 
   // fx badge + formula input
-  ctx.fillStyle = "#64748b"
-  ctx.font = "italic 700 17px serif"
+  ctx.fillStyle = "#475569"
+  ctx.font = "italic 700 18px serif"
   ctx.fillText("fx", 132, 120)
 
-  ctx.fillStyle = "#ffffff"
+  ctx.fillStyle = "#f4f7f5"
   ctx.fillRect(164, 100, W - 180, 28)
   ctx.strokeRect(164, 100, W - 180, 28)
-  ctx.fillStyle = "#111827"
-  ctx.font = "500 16px monospace"
+  ctx.fillStyle = "#0f172a"
+  ctx.font = "600 16px monospace"
   ctx.fillText(
     '=IF(AND(D2="25/25",F2="Low"),"PASS","REVIEW")   // ITGC Control Effectiveness Check',
     178,
@@ -372,15 +372,15 @@ export function createThinkPadExcelTexture(
   const colLetters = ["", "A", "B", "C", "D", "E", "F", "G"]
   const gridTop = 137
   const colHeaderH = 38
-  ctx.fillStyle = "#e7ece9"
+  ctx.fillStyle = "#d5dfd9"
   ctx.fillRect(0, gridTop, W, colHeaderH)
-  ctx.strokeStyle = "#cfd8d3"
-  ctx.lineWidth = 1.2
+  ctx.strokeStyle = "#b5c2ba"
+  ctx.lineWidth = 1.4
 
   for (let c = 1; c < colLetters.length; c++) {
     ctx.strokeRect(colX[c], gridTop, colX[c + 1] - colX[c], colHeaderH)
-    ctx.fillStyle = c === 5 ? "#185c37" : "#475569"
-    ctx.font = c === 5 ? "700 16px sans-serif" : "600 15px sans-serif"
+    ctx.fillStyle = c === 5 ? "#104e2e" : "#334155"
+    ctx.font = "700 16px sans-serif"
     const mid = (colX[c] + colX[c + 1]) / 2
     ctx.fillText(colLetters[c], mid - 5, gridTop + 25)
   }
@@ -426,27 +426,27 @@ export function createThinkPadExcelTexture(
     const isTotal = rIdx === tableRows.length - 1
 
     // Row number gutter
-    ctx.fillStyle = rIdx === 1 ? "#d6ebe0" : "#e7ece9"
+    ctx.fillStyle = rIdx === 1 ? "#bce0cd" : "#d5dfd9"
     ctx.fillRect(0, y, colX[1], rowH)
-    ctx.strokeStyle = "#cfd8d3"
+    ctx.strokeStyle = "#b5c2ba"
     ctx.strokeRect(0, y, colX[1], rowH)
-    ctx.fillStyle = rIdx === 1 ? "#185c37" : "#64748b"
-    ctx.font = "600 15px monospace"
+    ctx.fillStyle = rIdx === 1 ? "#104e2e" : "#475569"
+    ctx.font = "700 16px monospace"
     ctx.fillText(String(rIdx + 1), 20, y + 37)
 
     // Row background
     if (isHdr) {
-      ctx.fillStyle = "#185c37"
+      ctx.fillStyle = "#104e2e"
     } else if (isTotal) {
-      ctx.fillStyle = auditVerified ? "#d1fae5" : "#e6f4ec"
+      ctx.fillStyle = auditVerified ? "#a7f3d0" : "#d1eadc"
     } else {
-      ctx.fillStyle = rIdx % 2 === 0 ? "#f8faf9" : "#ffffff"
+      ctx.fillStyle = rIdx % 2 === 0 ? "#e8eeeb" : "#f3f6f4"
     }
     ctx.fillRect(colX[1], y, W - colX[1], rowH)
 
     // Cell gridlines
-    ctx.strokeStyle = isHdr ? "#2a754c" : "#dde5e0"
-    ctx.lineWidth = 1.2
+    ctx.strokeStyle = isHdr ? "#206c44" : "#c4cfc8"
+    ctx.lineWidth = 1.4
     for (let c = 1; c < colLetters.length; c++) {
       ctx.strokeRect(colX[c], y, colX[c + 1] - colX[c], rowH)
     }
@@ -457,34 +457,34 @@ export function createThinkPadExcelTexture(
       const cellW = colX[vIdx + 2] - cellLeft
 
       if (!isHdr && vIdx === 4) {
-        // Green PASS / 100% status pill
-        const pillW = 116
+        // High-contrast green PASS / 100% status pill
+        const pillW = 122
         const pillX = cellLeft + (cellW - pillW) / 2
-        ctx.fillStyle = auditVerified || isTotal ? "#16a34a" : "#dcfce7"
+        ctx.fillStyle = auditVerified || isTotal ? "#15803d" : "#bbf7d0"
         ctx.beginPath()
-        ctx.roundRect(pillX, y + 14, pillW, 34, 8)
+        ctx.roundRect(pillX, y + 13, pillW, 36, 8)
         ctx.fill()
-        ctx.fillStyle = auditVerified || isTotal ? "#ffffff" : "#15803d"
-        ctx.font = "700 18px monospace"
-        ctx.fillText(isTotal ? "✓ 100%" : "✓ PASS", pillX + 18, y + 37)
+        ctx.fillStyle = auditVerified || isTotal ? "#ffffff" : "#14532d"
+        ctx.font = "800 19px monospace"
+        ctx.fillText(isTotal ? "✓ 100%" : "✓ PASS", pillX + 18, y + 38)
         return
       }
 
       if (isHdr) {
         ctx.fillStyle = "#ffffff"
-        ctx.font = "700 18px -apple-system, BlinkMacSystemFont, sans-serif"
+        ctx.font = "700 19px -apple-system, BlinkMacSystemFont, sans-serif"
       } else if (isTotal) {
-        ctx.fillStyle = "#14532d"
-        ctx.font = "700 18px -apple-system, BlinkMacSystemFont, sans-serif"
+        ctx.fillStyle = "#0f3d23"
+        ctx.font = "700 19px -apple-system, BlinkMacSystemFont, sans-serif"
       } else if (vIdx === 0) {
-        ctx.fillStyle = "#185c37"
-        ctx.font = "700 18px monospace"
+        ctx.fillStyle = "#104e2e"
+        ctx.font = "800 19px monospace"
       } else if (vIdx === 3 || vIdx === 6) {
-        ctx.fillStyle = "#334155"
-        ctx.font = "600 17px monospace"
+        ctx.fillStyle = "#1e293b"
+        ctx.font = "700 18px monospace"
       } else {
-        ctx.fillStyle = "#111827"
-        ctx.font = "500 18px -apple-system, BlinkMacSystemFont, sans-serif"
+        ctx.fillStyle = "#0f172a"
+        ctx.font = "600 19px -apple-system, BlinkMacSystemFont, sans-serif"
       }
       ctx.fillText(val, cellLeft + 18, y + 38)
     })

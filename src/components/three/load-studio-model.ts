@@ -13,7 +13,7 @@ import {
 
 const MODEL_GLB_URLS: Record<HeroModelId, readonly string[]> = {
   laptop: ["/models/macbook.glb"],
-  audit: ["/models/thinkpad.glb"],
+  audit: ["/models/thinkpad.glb?v=2"],
   piano: ["/models/piano.glb"],
   guitar: ["/models/guitar.glb"],
   flute: ["/models/flute.glb"],
@@ -291,9 +291,53 @@ export function createStudioModelLoader(
 
     // ─── 2. Lenovo ThinkPad Laptop + Live Microsoft Excel IT Audit Workpaper ───
     if (modelId === "audit") {
-      const gltf = await loadGlb("/models/thinkpad.glb")
+      const gltf = await loadGlb("/models/thinkpad.glb?v=2")
       const scene = gltf.scene
-      enhanceGlbMaterials(scene, 1.0, maxAnisotropy)
+      enhanceGlbMaterials(scene, 0.9, maxAnisotropy)
+
+      // Tune ThinkPad PBR response against the bright RoomEnvironment so the chassis reads true
+      // deep matte carbon-black instead of washed-out silver-grey, while red TrackPoint & chrome logos pop.
+      scene.traverse((obj) => {
+        const mesh = obj as import("three").Mesh
+        if (!mesh.isMesh) return
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+        mats.forEach((m) => {
+          const std = m as import("three").MeshStandardMaterial
+          if (!std || !std.isMeshStandardMaterial) return
+          if (std.name === "Material.006") {
+            std.color.setHex(0x131519)
+            std.roughness = 0.78
+            std.metalness = 0.05
+            std.envMapIntensity = 0.22
+          } else if (std.name === "Material.002") {
+            std.color.setHex(0x1e2128)
+            std.roughness = 0.56
+            std.metalness = 0.2
+            std.envMapIntensity = 0.34
+          } else if (
+            std.name === "Material.007" ||
+            std.name === "Material.008" ||
+            std.name === "Material.009"
+          ) {
+            std.color.setHex(0xdc1428)
+            std.emissive.setHex(0x4a050d)
+            std.roughness = 0.42
+            std.metalness = 0.05
+            std.envMapIntensity = 0.45
+          } else if (std.name === "material_0") {
+            std.color.setHex(0xf1f5f9)
+            std.roughness = 0.55
+            std.metalness = 0.0
+            std.envMapIntensity = 0.4
+          } else if (std.name === "Material.014" || std.name === "Material.011") {
+            std.color.setHex(0xcbd5e1)
+            std.roughness = 0.26
+            std.metalness = 0.85
+            std.envMapIntensity = 1.15
+          }
+          std.needsUpdate = true
+        })
+      })
 
       const excelTexDefault = trackTex(createThinkPadExcelTexture(THREE, false))
       excelTexDefault.anisotropy = maxAnisotropy
@@ -313,7 +357,7 @@ export function createStudioModelLoader(
         screenMesh.material = screenMat
       }
 
-      const screenGlow = new THREE.PointLight(0x34d399, 0.55, 4.4)
+      const screenGlow = new THREE.PointLight(0x34d399, 0.35, 3.8)
       screenGlow.position.set(0, 0.55, 0.65)
 
       const { wrapper, shadowY } = normalizeModelToStage(THREE, scene, 1.88)
