@@ -81,7 +81,7 @@ const STAGE_BOUNDING_RADIUS = 1.88
 
 const REST_ROTATION: Record<HeroModelId, { x: number; y: number }> = {
   laptop: { x: 0.16, y: -0.34 },
-  audit: { x: 0.16, y: -0.2 },
+  audit: { x: 0.18, y: -0.32 },
   piano: { x: 0.24, y: -0.48 },
   guitar: { x: 0.08, y: -0.24 },
   flute: { x: 0.18, y: -0.2 },
@@ -95,7 +95,7 @@ const CORNER_POSE: Record<
   { x: number; y: number; z: number; scale: number }
 > = {
   laptop: { x: 0.28, y: -0.42, z: 0.0, scale: 1.08 },
-  audit: { x: 0.16, y: -0.32, z: 0.0, scale: 1.1 },
+  audit: { x: 0.28, y: -0.4, z: 0.0, scale: 1.08 },
   piano: { x: 0.36, y: -0.58, z: 0.0, scale: 1.08 },
   guitar: { x: 0.08, y: -0.18, z: -0.28, scale: 1.16 },
   flute: { x: 0.14, y: -0.12, z: 0.46, scale: 1.24 },

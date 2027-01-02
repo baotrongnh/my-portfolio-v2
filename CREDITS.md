@@ -13,7 +13,12 @@ The following models are licensed under [Creative Commons Attribution 4.0 Intern
 - **Source:** https://sketchfab.com/3d-models/macbook-pro-m3-16-inch-2024-8e34fc2b303144f78490007d91ff57c4
 - **Rig & Modifications:** Space Black recolour, hinge split (`LidPivot`), `Screen` node isolation, and Meshopt compression by **William Laverty** (`rigged-macbook-3d`, [MIT License](https://github.com/william-laverty/rigged-macbook-3d)). Custom interactive macOS/IDE canvas texture mapped onto `Screen` at runtime.
 
-### 2. Concert Grand Piano (`public/models/piano.glb`)
+### 2. Lenovo ThinkPad Laptop (`public/models/thinkpad.glb`)
+- **Original Model:** *"Lenovo ThinkPad Laptop"* by **masanimations**
+- **Source:** https://sketchfab.com/3d-models/lenovo-thinkpad-laptop-c46575a1769040159db80dd60b727f7c
+- **Modifications:** Merged 250 sub-meshes by material (251 → 11 draw calls), isolated `ThinkPadScreen` with normalized UV coordinates, compressed geometry with Meshopt (1.27 MB → 235 KB), and mapped a custom interactive Excel IT Audit workpaper screen at runtime.
+
+### 3. Concert Grand Piano (`public/models/piano.glb`)
 - **Original Model:** *"Grand piano"* by **Chenchanchong**
 - **Source:** https://sketchfab.com/3d-models/grand-piano-e8ab5d21696b4926a38439f7bcf72d8d
 - **Modifications:** Resized textures to 1024px WebP and compressed geometry with Meshopt for web delivery.
@@ -46,14 +51,6 @@ The following models are licensed under [Creative Commons Attribution 4.0 Intern
 
 ---
 
-## CC0 1.0 Universal (Public Domain)
-
-The following model is released into the public domain under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) via [Mint Free 3D Models](https://mint.gg/free-3d-models) and compressed with Meshopt + WebP:
-
-- **Enterprise Security Server Rack** (`public/models/audit.glb`) — `sci-fi-server-rack` (CC0 1.0)
-
----
-
 ## Trademark Disclaimer
 
-This portfolio is a personal, non-commercial showcase and is not affiliated with, sponsored by, or endorsed by Apple Inc. or Sony Group Corporation. **Apple**, **MacBook**, **MacBook Pro**, **Sony**, and **Alpha (α)** are trademarks of their respective owners, depicted solely in a nominative personal-portfolio context.
+This portfolio is a personal, non-commercial showcase and is not affiliated with, sponsored by, or endorsed by Apple Inc., Lenovo Group Limited, Microsoft Corporation, or Sony Group Corporation. **Apple**, **MacBook**, **MacBook Pro**, **Lenovo**, **ThinkPad**, **Microsoft Excel**, **Sony**, and **Alpha (α)** are trademarks of their respective owners, depicted solely in a nominative personal-portfolio context.

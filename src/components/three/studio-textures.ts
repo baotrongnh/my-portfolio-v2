@@ -265,52 +265,285 @@ export function createMacBookScreenTexture(
   return applySharpness(new THREE.CanvasTexture(canvas), THREE, true, 8)
 }
 
-// High-res IT Audit Holographic Control Matrix Card
-export function createAuditCardTexture(
+// Retina-sharp Microsoft Excel IT Audit workpaper screen for Lenovo ThinkPad (1536x960)
+export function createThinkPadExcelTexture(
   THREE: typeof import("three"),
-  title: string,
-  rows: Array<{ label: string; status: string }>,
+  auditVerified = false,
 ) {
+  const W = 1536
+  const H = 960
   const canvas = document.createElement("canvas")
-  canvas.width = 640
-  canvas.height = 400
+  canvas.width = W
+  canvas.height = H
   const ctx = canvas.getContext("2d")!
 
-  ctx.fillStyle = "rgba(15, 18, 27, 0.94)"
+  // Clean Excel sheet white backdrop
+  ctx.fillStyle = "#f7f9f8"
+  ctx.fillRect(0, 0, W, H)
+
+  // 1. Classic Microsoft Excel Green Title Bar
+  ctx.fillStyle = "#185c37"
+  ctx.fillRect(0, 0, W, 50)
+
+  // Excel Green App Badge ("X")
+  ctx.fillStyle = "#217346"
   ctx.beginPath()
-  ctx.roundRect(14, 14, 612, 372, 26)
+  ctx.roundRect(18, 9, 32, 32, 6)
   ctx.fill()
+  ctx.fillStyle = "#ffffff"
+  ctx.font = "800 20px sans-serif"
+  ctx.fillText("X", 27, 32)
 
-  ctx.strokeStyle = "rgba(103, 150, 245, 0.62)"
-  ctx.lineWidth = 3.5
+  ctx.fillStyle = "#ffffff"
+  ctx.font = "600 18px -apple-system, BlinkMacSystemFont, sans-serif"
+  ctx.fillText("ITGC_Audit_Workpaper_FY26.xlsx  —  Excel", 68, 31)
+
+  // Subtle status pill on right of title bar
+  ctx.fillStyle = auditVerified ? "#10b981" : "rgba(255,255,255,0.16)"
   ctx.beginPath()
-  ctx.roundRect(14, 14, 612, 372, 26)
-  ctx.stroke()
+  ctx.roundRect(W - 320, 11, 206, 28, 14)
+  ctx.fill()
+  ctx.fillStyle = "#ffffff"
+  ctx.font = "600 14px monospace"
+  ctx.fillText(auditVerified ? "✓ AUDIT VERIFIED" : "AutoSave  ON", W - 294, 30)
 
-  ctx.fillStyle = "#93c5fd"
-  ctx.font = "700 28px monospace"
-  ctx.fillText(title, 48, 76)
+  // Windows window controls (- [] x)
+  ctx.fillStyle = "rgba(255,255,255,0.78)"
+  ctx.font = "500 20px sans-serif"
+  ctx.fillText("—     □     ×", W - 102, 31)
 
-  ctx.fillStyle = "rgba(255,255,255,0.12)"
-  ctx.fillRect(48, 100, 544, 2)
-
-  rows.forEach((r, idx) => {
-    const y = 166 + idx * 74
-    ctx.fillStyle = "rgba(242, 241, 237, 0.92)"
-    ctx.font = "500 25px sans-serif"
-    ctx.fillText(r.label, 48, y)
-
-    ctx.fillStyle = "rgba(52, 211, 153, 0.16)"
-    ctx.beginPath()
-    ctx.roundRect(450, y - 32, 142, 44, 12)
-    ctx.fill()
-
-    ctx.fillStyle = "#6ee7b7"
-    ctx.font = "700 22px monospace"
-    ctx.fillText(r.status, 470, y - 3)
+  // 2. Compact Ribbon Tabs Bar
+  ctx.fillStyle = "#217346"
+  ctx.fillRect(0, 50, W, 42)
+  const tabs = ["File", "Home", "Insert", "Formulas", "Data", "Review", "View"]
+  ctx.font = "500 16px -apple-system, BlinkMacSystemFont, sans-serif"
+  let tabX = 24
+  tabs.forEach((tab, idx) => {
+    const tw = ctx.measureText(tab).width + 28
+    if (idx === 1) {
+      ctx.fillStyle = "#f3f6f4"
+      ctx.beginPath()
+      ctx.roundRect(tabX - 6, 56, tw, 36, [6, 6, 0, 0])
+      ctx.fill()
+      ctx.fillStyle = "#185c37"
+      ctx.font = "700 16px -apple-system, BlinkMacSystemFont, sans-serif"
+    } else {
+      ctx.fillStyle = "rgba(255,255,255,0.88)"
+      ctx.font = "500 16px -apple-system, BlinkMacSystemFont, sans-serif"
+    }
+    ctx.fillText(tab, tabX + 8, 78)
+    tabX += tw + 8
   })
 
-  return applySharpness(new THREE.CanvasTexture(canvas), THREE, true, 8)
+  // 3. Formula Bar
+  ctx.fillStyle = "#eef2f0"
+  ctx.fillRect(0, 92, W, 44)
+  ctx.fillStyle = "#d5ddd8"
+  ctx.fillRect(0, 135, W, 1.5)
+
+  // Name box (E2)
+  ctx.fillStyle = "#ffffff"
+  ctx.fillRect(14, 100, 96, 28)
+  ctx.strokeStyle = "#cbd5cf"
+  ctx.lineWidth = 1.2
+  ctx.strokeRect(14, 100, 96, 28)
+  ctx.fillStyle = "#1f2937"
+  ctx.font = "600 16px monospace"
+  ctx.fillText("E2", 50, 120)
+
+  // fx badge + formula input
+  ctx.fillStyle = "#64748b"
+  ctx.font = "italic 700 17px serif"
+  ctx.fillText("fx", 132, 120)
+
+  ctx.fillStyle = "#ffffff"
+  ctx.fillRect(164, 100, W - 180, 28)
+  ctx.strokeRect(164, 100, W - 180, 28)
+  ctx.fillStyle = "#111827"
+  ctx.font = "500 16px monospace"
+  ctx.fillText(
+    '=IF(AND(D2="25/25",F2="Low"),"PASS","REVIEW")   // ITGC Control Effectiveness Check',
+    178,
+    120,
+  )
+
+  // 4. Column Header Row (A .. G)
+  const colX = [0, 56, 210, 550, 770, 940, 1145, 1330, W]
+  const colLetters = ["", "A", "B", "C", "D", "E", "F", "G"]
+  const gridTop = 137
+  const colHeaderH = 38
+  ctx.fillStyle = "#e7ece9"
+  ctx.fillRect(0, gridTop, W, colHeaderH)
+  ctx.strokeStyle = "#cfd8d3"
+  ctx.lineWidth = 1.2
+
+  for (let c = 1; c < colLetters.length; c++) {
+    ctx.strokeRect(colX[c], gridTop, colX[c + 1] - colX[c], colHeaderH)
+    ctx.fillStyle = c === 5 ? "#185c37" : "#475569"
+    ctx.font = c === 5 ? "700 16px sans-serif" : "600 15px sans-serif"
+    const mid = (colX[c] + colX[c + 1]) / 2
+    ctx.fillText(colLetters[c], mid - 5, gridTop + 25)
+  }
+
+  // 5. Spreadsheet Rows
+  const rowH = 62
+  const rowsTop = gridTop + colHeaderH
+
+  const tableRows: Array<{
+    id: string
+    domain: string
+    system: string
+    sample: string
+    status: string
+    risk: string
+    note: string
+    header?: boolean
+  }> = [
+    {
+      id: "Control ID",
+      domain: "ITGC Control Area",
+      system: "System / ERP",
+      sample: "Sample",
+      status: "Result",
+      risk: "Risk",
+      note: "Workpaper",
+      header: true,
+    },
+    { id: "AC-01", domain: "User Provisioning", system: "SAP ERP", sample: "25 / 25", status: "PASS", risk: "Low", note: "WP-101" },
+    { id: "AC-02", domain: "Privileged Access", system: "Active Dir", sample: "15 / 15", status: "PASS", risk: "Low", note: "WP-102" },
+    { id: "AC-03", domain: "Quarterly Access Review", system: "Oracle DB", sample: "4 / 4", status: "PASS", risk: "Low", note: "WP-103" },
+    { id: "CM-01", domain: "Change Approval", system: "Git / CI-CD", sample: "30 / 30", status: "PASS", risk: "Low", note: "WP-201" },
+    { id: "CM-02", domain: "Segregation of Duties", system: "Prod Deploy", sample: "20 / 20", status: "PASS", risk: "Low", note: "WP-202" },
+    { id: "CO-01", domain: "Daily Backup & Recovery", system: "AWS RDS", sample: "31 / 31", status: "PASS", risk: "Low", note: "WP-301" },
+    { id: "CO-02", domain: "Batch Job Monitoring", system: "ERP Cron", sample: "18 / 18", status: "PASS", risk: "Low", note: "WP-302" },
+    { id: "SC-01", domain: "MFA & Password Policy", system: "Azure AD", sample: "100%", status: "PASS", risk: "Low", note: "WP-401" },
+    { id: "TOTAL", domain: "Effective Controls", system: "FY26 Scope", sample: "8 / 8", status: "100%", risk: "Clean", note: "Signed" },
+  ]
+
+  tableRows.forEach((row, rIdx) => {
+    const y = rowsTop + rIdx * rowH
+    const isHdr = Boolean(row.header)
+    const isTotal = rIdx === tableRows.length - 1
+
+    // Row number gutter
+    ctx.fillStyle = rIdx === 1 ? "#d6ebe0" : "#e7ece9"
+    ctx.fillRect(0, y, colX[1], rowH)
+    ctx.strokeStyle = "#cfd8d3"
+    ctx.strokeRect(0, y, colX[1], rowH)
+    ctx.fillStyle = rIdx === 1 ? "#185c37" : "#64748b"
+    ctx.font = "600 15px monospace"
+    ctx.fillText(String(rIdx + 1), 20, y + 37)
+
+    // Row background
+    if (isHdr) {
+      ctx.fillStyle = "#185c37"
+    } else if (isTotal) {
+      ctx.fillStyle = auditVerified ? "#d1fae5" : "#e6f4ec"
+    } else {
+      ctx.fillStyle = rIdx % 2 === 0 ? "#f8faf9" : "#ffffff"
+    }
+    ctx.fillRect(colX[1], y, W - colX[1], rowH)
+
+    // Cell gridlines
+    ctx.strokeStyle = isHdr ? "#2a754c" : "#dde5e0"
+    ctx.lineWidth = 1.2
+    for (let c = 1; c < colLetters.length; c++) {
+      ctx.strokeRect(colX[c], y, colX[c + 1] - colX[c], rowH)
+    }
+
+    const vals = [row.id, row.domain, row.system, row.sample, row.status, row.risk, row.note]
+    vals.forEach((val, vIdx) => {
+      const cellLeft = colX[vIdx + 1]
+      const cellW = colX[vIdx + 2] - cellLeft
+
+      if (!isHdr && vIdx === 4) {
+        // Green PASS / 100% status pill
+        const pillW = 116
+        const pillX = cellLeft + (cellW - pillW) / 2
+        ctx.fillStyle = auditVerified || isTotal ? "#16a34a" : "#dcfce7"
+        ctx.beginPath()
+        ctx.roundRect(pillX, y + 14, pillW, 34, 8)
+        ctx.fill()
+        ctx.fillStyle = auditVerified || isTotal ? "#ffffff" : "#15803d"
+        ctx.font = "700 18px monospace"
+        ctx.fillText(isTotal ? "✓ 100%" : "✓ PASS", pillX + 18, y + 37)
+        return
+      }
+
+      if (isHdr) {
+        ctx.fillStyle = "#ffffff"
+        ctx.font = "700 18px -apple-system, BlinkMacSystemFont, sans-serif"
+      } else if (isTotal) {
+        ctx.fillStyle = "#14532d"
+        ctx.font = "700 18px -apple-system, BlinkMacSystemFont, sans-serif"
+      } else if (vIdx === 0) {
+        ctx.fillStyle = "#185c37"
+        ctx.font = "700 18px monospace"
+      } else if (vIdx === 3 || vIdx === 6) {
+        ctx.fillStyle = "#334155"
+        ctx.font = "600 17px monospace"
+      } else {
+        ctx.fillStyle = "#111827"
+        ctx.font = "500 18px -apple-system, BlinkMacSystemFont, sans-serif"
+      }
+      ctx.fillText(val, cellLeft + 18, y + 38)
+    })
+  })
+
+  // Active Excel green selection box on E2 (row index 1, col E)
+  const selX = colX[5]
+  const selY = rowsTop + rowH
+  const selW = colX[6] - colX[5]
+  ctx.strokeStyle = "#217346"
+  ctx.lineWidth = 3.5
+  ctx.strokeRect(selX + 1, selY + 1, selW - 2, rowH - 2)
+  ctx.fillStyle = "#217346"
+  ctx.fillRect(selX + selW - 9, selY + rowH - 9, 10, 10)
+
+  // 6. Excel Bottom Sheet Tabs Bar
+  const tabBarY = H - 96
+  ctx.fillStyle = "#e7ece9"
+  ctx.fillRect(0, tabBarY, W, 44)
+  ctx.fillStyle = "#cbd5cf"
+  ctx.fillRect(0, tabBarY, W, 1.5)
+
+  const sheets = ["Summary", "ITGC_Testing", "ERP_SoD", "Evidence"]
+  let sx = 64
+  sheets.forEach((sh, idx) => {
+    const sw = ctx.measureText(sh).width + 44
+    if (idx === 1) {
+      ctx.fillStyle = "#ffffff"
+      ctx.fillRect(sx, tabBarY + 1, sw, 40)
+      ctx.fillStyle = "#217346"
+      ctx.fillRect(sx, tabBarY + 38, sw, 4)
+      ctx.fillStyle = "#185c37"
+      ctx.font = "700 16px sans-serif"
+    } else {
+      ctx.fillStyle = "#475569"
+      ctx.font = "500 16px sans-serif"
+    }
+    ctx.fillText(sh, sx + 18, tabBarY + 27)
+    sx += sw + 6
+  })
+
+  // 7. Excel Green Status Bar + Slim Windows 11 Dark Taskbar
+  ctx.fillStyle = "#185c37"
+  ctx.fillRect(0, H - 52, W, 52)
+  ctx.fillStyle = "rgba(255,255,255,0.92)"
+  ctx.font = "600 16px monospace"
+  ctx.fillText(
+    auditVerified
+      ? "READY   |   8 / 8 CONTROLS EFFECTIVE · 0 EXCEPTIONS   |   IT AUDIT FY26"
+      : "READY   |   COUNT: 8   |   PASS RATE: 100%   |   ITGC WORKPAPER",
+    24,
+    H - 20,
+  )
+  ctx.fillText("100%", W - 82, H - 20)
+
+  const tex = applySharpness(new THREE.CanvasTexture(canvas), THREE, true, 8)
+  // ThinkPadScreen UVs use glTF top-left origin (v=0 top, v=1 bottom)
+  tex.flipY = false
+  return tex
 }
 
 export interface SonyLcdController {
