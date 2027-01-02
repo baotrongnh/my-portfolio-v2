@@ -5,7 +5,7 @@ import { ArrowDown, Camera, Facebook, FileText, Github, Linkedin, Mail } from "l
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { Button } from "@/components/ui/button"
 import { HeroStudio3D } from "@/components/three/hero-studio-3d"
-import { useActiveSection } from "@/components/providers/active-section-provider"
+import { useSectionActions } from "@/components/providers/active-section-provider"
 import { MODE_ACCENT_HEX, useHeroMode } from "@/components/providers/hero-mode-provider"
 import { getProfile } from "@/lib/profile"
 
@@ -16,8 +16,8 @@ export default function Hero() {
   const aboutT = useTranslations("AboutSection")
   const locale = useLocale()
   const profile = getProfile(locale)
-  const { activeSection, scrollToSection, setCvModalOpen, triggerCameraSnap } =
-    useActiveSection()
+  const { scrollToSection, setCvModalOpen, triggerCameraSnap } =
+    useSectionActions()
   const { mode, activeModel } = useHeroMode()
   const prefersReducedMotion = useReducedMotion()
 
@@ -41,7 +41,7 @@ export default function Hero() {
           animate={{ opacity: 0, scale: 1.42 }}
           exit={{ opacity: 0 }}
           transition={{ duration: prefersReducedMotion ? 0.01 : 0.7, ease: EASE_UI }}
-          className="pointer-events-none absolute inset-0 -z-10 flex items-center justify-center will-change-[transform,opacity]"
+          className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center will-change-[transform,opacity]"
         >
           <div
             className="h-[82vh] w-[82vh] rounded-full"
@@ -55,21 +55,13 @@ export default function Hero() {
       <div className="section-inner">
         <div className="flex h-full max-h-[660px] min-h-0 w-full flex-col justify-between md:max-h-[760px] lg:max-h-[640px]">
           <div className="flex min-h-0 flex-1 flex-col gap-3 md:gap-5 lg:grid lg:grid-cols-12 lg:items-center lg:gap-10">
-            {/* Interactive 3D Stage (Top on Mobile/Tablet, Right 6 cols on Desktop) */}
-            <motion.div
-              initial={prefersReducedMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.45, delay: prefersReducedMotion ? 0 : 0.06, ease: EASE_UI }}
-              className="order-1 min-h-[265px] w-full flex-1 lg:order-2 lg:col-span-6 lg:h-full lg:max-h-[595px]"
-            >
-              <HeroStudio3D
-                locale={locale}
-                isActiveSection={activeSection === "hero"}
-              />
-            </motion.div>
+            {/* Interactive 3D Stage (Top on Mobile/Tablet, Right 6 cols anchor on Desktop) */}
+            <div className="order-1 min-h-[265px] w-full flex-1 lg:order-2 lg:col-span-6 lg:h-full lg:max-h-[595px]">
+              <HeroStudio3D locale={locale} />
+            </div>
 
             {/* Dynamic Persona Copy & Actions (Bottom on Mobile/Tablet, Left 6 cols on Desktop) */}
-            <div className="order-2 shrink-0 lg:order-1 lg:col-span-6">
+            <div className="relative z-10 order-2 shrink-0 lg:order-1 lg:col-span-6">
               <motion.div
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -206,7 +198,7 @@ export default function Hero() {
           </div>
 
           {/* Desktop subtle scroll cue */}
-          <div className="mt-4 hidden shrink-0 lg:flex">
+          <div className="relative z-10 mt-4 hidden shrink-0 lg:flex">
             <button
               type="button"
               onClick={() => scrollToSection("about")}

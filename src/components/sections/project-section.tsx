@@ -206,6 +206,7 @@ export default function ProjectSection() {
   const { activeSection } = useActiveSection()
   const ref = useRef<HTMLDivElement>(null)
   const mobileTabRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null)
 
   const [activeIndex, setActiveIndex] = useState(0)
   const [direction, setDirection] = useState(1)
@@ -222,6 +223,23 @@ export default function ProjectSection() {
     if (nextIndex < 0 || nextIndex >= projects.length || nextIndex === safeIndex) return
     setDirection(nextIndex > safeIndex ? 1 : -1)
     setActiveIndex(nextIndex)
+  }
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length !== 1) return
+    swipeStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }
+  }
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    const start = swipeStartRef.current
+    swipeStartRef.current = null
+    if (!start || e.changedTouches.length !== 1 || projects.length <= 1) return
+    const dx = e.changedTouches[0].clientX - start.x
+    const dy = e.changedTouches[0].clientY - start.y
+    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+      if (dx < 0) selectProject((safeIndex + 1) % projects.length)
+      else selectProject((safeIndex - 1 + projects.length) % projects.length)
+    }
   }
 
   useEffect(() => {
@@ -425,8 +443,12 @@ export default function ProjectSection() {
             })}
           </div>
 
-          {/* Featured Project Showcase Stage */}
-          <div className="studio-surface flex min-h-0 flex-1 flex-col overflow-hidden">
+          {/* Featured Project Showcase Stage (swipeable left/right on touch screens) */}
+          <div
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+            className="studio-surface flex min-h-0 flex-1 flex-col overflow-hidden"
+          >
             <AnimatePresence mode="wait" initial={false} custom={direction}>
               <motion.article
                 key={activeProject.key}

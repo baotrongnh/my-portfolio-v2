@@ -316,14 +316,22 @@ export function createAuditCardTexture(
 export interface SonyLcdController {
   texture: import("three").CanvasTexture
   drawPhoto: (
-    img: HTMLImageElement,
-    info: { seen: number; total: number; shutter?: string; aperture?: string; iso?: string },
+    img: ImageBitmap | HTMLImageElement,
+    info: {
+      seen: number
+      total: number
+      shutter?: string
+      aperture?: string
+      iso?: string
+      focalLength?: string
+      camera?: string
+    },
   ) => void
   drawStandby: (isVi: boolean) => void
 }
 
 /**
- * Reusable 1536x1024 (3:2 Retina) offscreen CanvasTexture for the Sony α7 IV back LCD screen.
+ * Reusable 1536x1024 (3:2 Retina) offscreen CanvasTexture for the Sony back LCD screen.
  * Updates a single GPU texture in-place (zero reallocation/GC lag when cycling shots or zooming in).
  */
 export function createSonyLcdController(
@@ -336,6 +344,8 @@ export function createSonyLcdController(
   canvas.width = W
   canvas.height = H
   const ctx = canvas.getContext("2d")!
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = "high"
   const texture = applySharpness(new THREE.CanvasTexture(canvas), THREE, true, 8)
 
   const drawHudCorners = (color: string) => {
@@ -343,20 +353,16 @@ export function createSonyLcdController(
     ctx.lineWidth = 4
     const m = 42
     const len = 50
-    // Top-left
     ctx.beginPath()
     ctx.moveTo(m, m + len)
     ctx.lineTo(m, m)
     ctx.lineTo(m + len, m)
-    // Top-right
     ctx.moveTo(W - m - len, m)
     ctx.lineTo(W - m, m)
     ctx.lineTo(W - m, m + len)
-    // Bottom-left
     ctx.moveTo(m, H - 104 - len)
     ctx.lineTo(m, H - 104)
     ctx.lineTo(m + len, H - 104)
-    // Bottom-right
     ctx.moveTo(W - m - len, H - 104)
     ctx.lineTo(W - m, H - 104)
     ctx.lineTo(W - m, H - 104 - len)
@@ -372,7 +378,6 @@ export function createSonyLcdController(
 
     drawHudCorners("rgba(52, 211, 153, 0.55)")
 
-    // Center focus reticle
     ctx.strokeStyle = "rgba(52, 211, 153, 0.42)"
     ctx.lineWidth = 3.5
     ctx.strokeRect(W / 2 - 66, H / 2 - 86, 132, 98)
@@ -386,7 +391,6 @@ export function createSonyLcdController(
     ctx.font = "500 30px monospace"
     ctx.fillText("public/images/gallery/", W / 2, H / 2 + 142)
 
-    // Bottom authentic Sony exposure strip
     ctx.fillStyle = "rgba(6, 8, 12, 0.82)"
     ctx.fillRect(0, H - 84, W, 84)
     ctx.textAlign = "left"
@@ -395,7 +399,7 @@ export function createSonyLcdController(
     ctx.fillText("1/250    F1.8    ISO 400    FL", 46, H - 30)
     ctx.textAlign = "right"
     ctx.fillStyle = "#6ee7b7"
-    ctx.fillText("SONY α7 IV", W - 46, H - 30)
+    ctx.fillText("SONY α", W - 46, H - 30)
     ctx.textAlign = "left"
 
     texture.needsUpdate = true
@@ -405,8 +409,8 @@ export function createSonyLcdController(
     ctx.fillStyle = "#07080b"
     ctx.fillRect(0, 0, W, H)
 
-    const iw = img.naturalWidth || img.width || W
-    const ih = img.naturalHeight || img.height || H
+    const iw = "naturalWidth" in img ? img.naturalWidth || img.width || W : img.width || W
+    const ih = "naturalHeight" in img ? img.naturalHeight || img.height || H : img.height || H
     const imgAspect = iw / Math.max(1, ih)
     const lcdAspect = W / H
 
@@ -433,27 +437,39 @@ export function createSonyLcdController(
       ctx.drawImage(img, 0, 0, iw, ih, dx, dy, drawW, drawH)
     }
 
-    // Subtle Sony α7 IV bottom playback HUD bar (clean, minimal, zero clutter)
+    // Authentic Sony bottom playback HUD strip showing real camera EXIF
     const hudGrad = ctx.createLinearGradient(0, H - 126, 0, H)
     hudGrad.addColorStop(0, "rgba(6, 8, 12, 0)")
     hudGrad.addColorStop(0.45, "rgba(6, 8, 12, 0.56)")
-    hudGrad.addColorStop(1, "rgba(6, 8, 12, 0.86)")
+    hudGrad.addColorStop(1, "rgba(6, 8, 12, 0.88)")
     ctx.fillStyle = hudGrad
     ctx.fillRect(0, H - 126, W, 126)
 
-    ctx.textAlign = "left"
-    ctx.fillStyle = "rgba(248, 250, 252, 0.92)"
-    ctx.font = "600 32px monospace"
-    ctx.fillText(
-      `${info.shutter ?? "1/250"}   ${info.aperture ?? "F1.8"}   ${info.iso ?? "ISO 400"}`,
-      42,
-      H - 30,
-    )
+    const leftParts = [
+      info.shutter ?? "1/250",
+      info.aperture ?? "F1.8",
+      info.iso ?? "ISO 400",
+      info.focalLength,
+    ].filter(Boolean)
 
+    ctx.textAlign = "left"
+    ctx.fillStyle = "rgba(248, 250, 252, 0.94)"
+    ctx.font = "600 30px monospace"
+    ctx.fillText(leftParts.join("   "), 42, H - 30)
+
+    // Right side: real camera badge (e.g. α6000 / α6500) + shot counter
     ctx.textAlign = "right"
+    const counterText = `${info.seen}/${info.total}`
+    ctx.font = "700 32px monospace"
     ctx.fillStyle = "#6ee7b7"
-    ctx.font = "700 34px monospace"
-    ctx.fillText(`${info.seen}/${info.total}`, W - 42, H - 30)
+    ctx.fillText(counterText, W - 42, H - 30)
+
+    if (info.camera) {
+      const counterW = ctx.measureText(counterText).width
+      ctx.font = "600 28px monospace"
+      ctx.fillStyle = "rgba(226, 232, 240, 0.72)"
+      ctx.fillText(`SONY ${info.camera}`, W - 42 - counterW - 28, H - 30)
+    }
     ctx.textAlign = "left"
 
     texture.needsUpdate = true

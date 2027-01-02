@@ -1,14 +1,23 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { ChevronRight, Maximize2, Pause, Play, RotateCcw, X } from "lucide-react"
+import {
+  ChevronLeft,
+  ChevronRight,
+  Maximize2,
+  Pause,
+  Play,
+  RotateCcw,
+  X,
+} from "lucide-react"
 import { useReducedMotion } from "motion/react"
 import {
-  HERO_3D_READY_EVENT,
   SPLASH_DRAW_COMPLETE_EVENT,
 } from "@/components/layout/splash-screen"
 import {
   CAMERA_SNAP_EVENT,
+  SECTION_IDS,
+  useActiveSection,
 } from "@/components/providers/active-section-provider"
 import {
   MODE_ACCENT_HEX,
@@ -20,7 +29,12 @@ import {
   IDLE_CHOREOGRAPHY,
   sampleChoreography,
 } from "@/lib/instrument-choreography"
-import { drawNextGalleryShot, warmPhotoGallery } from "@/lib/photo-gallery"
+import {
+  drawNextGalleryShot,
+  drawPrevGalleryShot,
+  warmPhotoGallery,
+  type DecodedGalleryImage,
+} from "@/lib/photo-gallery"
 import {
   getInstrumentPlaybackState,
   GLOBAL_MUTE_EVENT,
@@ -85,22 +99,41 @@ const ZERO_AUDIO_LEVELS: LiveAudioLevels = Object.freeze({
 // Framerate-independent exponential smoothing (identical feel across 60Hz / 120Hz / 144Hz)
 const expDamp = (lambda: number, dt: number) => 1 - Math.exp(-lambda * dt)
 
+const smoothstep = (t: number) => t * t * (3 - 2 * t)
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+
+interface HeroSlotMetrics {
+  cx: number
+  cy: number
+  width: number
+  height: number
+}
+
+interface DockTargetMetrics {
+  cx: number
+  cy: number
+  size: number
+}
+
 interface HeroStudio3DProps {
   locale: string
-  isActiveSection?: boolean
   className?: string
 }
 
 export function HeroStudio3D({
   locale,
-  isActiveSection = true,
   className,
 }: HeroStudio3DProps) {
   const isVi = locale === "vi"
   const prefersReducedMotion = useReducedMotion()
   const { mode, activeModel, modeModels, nextModel } = useHeroMode()
+  const { activeSection } = useActiveSection()
+  const isActiveSection = activeSection === "hero"
 
+  const slotRef = useRef<HTMLDivElement>(null)
+  const stageOverlayRef = useRef<HTMLDivElement>(null)
   const hostRef = useRef<HTMLDivElement>(null)
+  const heroHitRef = useRef<HTMLDivElement>(null)
   const [paused, setPaused] = useState(false)
   const [webglReady, setWebglReady] = useState(false)
   const [modelLoading, setModelLoading] = useState(true)
@@ -146,12 +179,14 @@ export function HeroStudio3D({
     updateSonyLcd:
       | ((
           shot: {
-            image: HTMLImageElement
+            image: DecodedGalleryImage
             seen: number
             total: number
             shutter?: string
             aperture?: string
             iso?: string
+            focalLength?: string
+            camera?: string
           } | null,
           vi: boolean,
         ) => void)
@@ -204,6 +239,18 @@ export function HeroStudio3D({
   useEffect(() => {
     engineRef.current.closeCameraInspect = closeCameraInspect
   }, [closeCameraInspect])
+
+  // Signal to Dock buttons that WebGL 3D is active so Home / </> icons fade smoothly when docked
+  useEffect(() => {
+    if (webglReady && !webglFailed) {
+      document.documentElement.setAttribute("data-dock-3d", "true")
+    } else {
+      document.documentElement.removeAttribute("data-dock-3d")
+    }
+    return () => {
+      document.documentElement.removeAttribute("data-dock-3d")
+    }
+  }, [webglReady, webglFailed])
 
   // Lift Hero section stacking context only while focused photo zoom is open
   useEffect(() => {
@@ -267,33 +314,85 @@ export function HeroStudio3D({
     engineRef.current.paused = paused
   }, [paused])
 
-  // If user scrolls away from Hero while an instrument track or camera LCD inspect is active, reset cleanly
+  // Keep 3D instrument music playing continuously across sections (until finished or model/mode switched);
+  // only close camera LCD inspection when scrolling away from Hero.
   useEffect(() => {
     engineRef.current.isActiveSection = isActiveSection
-    if (!isActiveSection) {
-      if (engineRef.current.pulse.playingInstrument) {
-        stopInstrumentTrack(true)
-        engineRef.current.pulse.playingInstrument = null
-        setPlayingInstrument(null)
-      }
-      if (engineRef.current.cameraInspecting) {
-        closeCameraInspect()
-      }
+    if (!isActiveSection && engineRef.current.cameraInspecting) {
+      closeCameraInspect()
     }
   }, [isActiveSection, closeCameraInspect])
 
-  // Pressing Escape while inspecting the 3D Sony α7 IV LCD returns camera smoothly to front view
+  const stepCameraShot = useCallback(
+    (direction: "next" | "prev" = "next", keepFocus = false) => {
+      const p = engineRef.current.pulse
+      p.cameraShutterPulse = 1
+      playCameraShutter(0.16)
+      const fallbackExp =
+        SONY_EXPOSURE_LOOKS[
+          cameraProfileIdxRef.current % SONY_EXPOSURE_LOOKS.length
+        ]
+      cameraProfileIdxRef.current += 1
+      setFeedbackBadge(null)
+
+      // Spin Sony 180° to back LCD (only request flip when not already focused straight-on)
+      engineRef.current.cameraInspecting = true
+      if (!keepFocus) {
+        engineRef.current.cameraFlipRequested = true
+      }
+      setCameraInspecting(true)
+
+      const drawFn = direction === "prev" ? drawPrevGalleryShot : drawNextGalleryShot
+      void drawFn().then((shot) => {
+        if (engineRef.current.activeModel !== "camera") return
+        if (shot) {
+          const realExif = shot.photo.exif
+          engineRef.current.updateSonyLcd?.(
+            {
+              image: shot.image,
+              seen: shot.seen,
+              total: shot.total,
+              shutter: realExif?.shutter ?? fallbackExp.shutter,
+              aperture: realExif?.aperture ?? fallbackExp.aperture,
+              iso: realExif?.iso ?? fallbackExp.iso,
+              focalLength: realExif?.focalLength,
+              camera: realExif?.camera,
+            },
+            isVi,
+          )
+          setActiveShotMeta({
+            title: shot.photo.title,
+            seen: shot.seen,
+            total: shot.total,
+          })
+        } else {
+          engineRef.current.updateSonyLcd?.(null, isVi)
+          setActiveShotMeta(null)
+        }
+      })
+    },
+    [isVi],
+  )
+
+  // Keyboard shortcuts while inspecting the 3D Sony LCD:
+  // Escape exits cleanly; Left/Right arrows step cleanly through photos while in "View photo" zoom
   useEffect(() => {
     if (!cameraInspecting) return
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault()
         closeCameraInspect()
+      } else if (cameraFocusZoom && e.key === "ArrowRight") {
+        e.preventDefault()
+        stepCameraShot("next", true)
+      } else if (cameraFocusZoom && e.key === "ArrowLeft") {
+        e.preventDefault()
+        stepCameraShot("prev", true)
       }
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [cameraInspecting, closeCameraInspect])
+  }, [cameraInspecting, cameraFocusZoom, closeCameraInspect, stepCameraShot])
 
   useEffect(() => {
     engineRef.current.reducedMotion = Boolean(prefersReducedMotion)
@@ -338,45 +437,10 @@ export function HeroStudio3D({
           setPlayingInstrument(null)
         }
       } else if (modelId === "camera") {
-        p.cameraShutterPulse = 1
-        playCameraShutter(0.16)
-        const exp =
-          SONY_EXPOSURE_LOOKS[
-            cameraProfileIdxRef.current % SONY_EXPOSURE_LOOKS.length
-          ]
-        cameraProfileIdxRef.current += 1
-        setFeedbackBadge(null)
-
-        // Spin Sony α7 IV 180° to back LCD + smoothly zoom closer (pure GPU, 0ms modal lag!)
-        engineRef.current.cameraInspecting = true
-        engineRef.current.cameraFlipRequested = true
-        setCameraInspecting(true)
-
-        void drawNextGalleryShot().then((shot) => {
-          if (engineRef.current.activeModel !== "camera") return
-          if (shot) {
-            engineRef.current.updateSonyLcd?.(
-              {
-                image: shot.image,
-                seen: shot.seen,
-                total: shot.total,
-                ...exp,
-              },
-              isVi,
-            )
-            setActiveShotMeta({
-              title: shot.photo.title,
-              seen: shot.seen,
-              total: shot.total,
-            })
-          } else {
-            engineRef.current.updateSonyLcd?.(null, isVi)
-            setActiveShotMeta(null)
-          }
-        })
+        stepCameraShot("next", engineRef.current.cameraFocusZoom)
       }
     },
-    [showBadge, isVi],
+    [showBadge, stepCameraShot],
   )
 
   // Allow Hero "View Shots" button or Command Palette to trigger the exact same 3D Sony flip + LCD preview
@@ -423,9 +487,10 @@ export function HeroStudio3D({
         return
       }
       prefetchHeroModel(nextInMode)
-      // Also gently warm tiny sony.glb (215 KB) so switching to Photo mode is instant
+      // Also gently warm tiny sony.glb + pre-decode gallery photos on idle so Photo mode is instant!
       if (activeModel === "laptop") {
         prefetchHeroModel("camera")
+        warmPhotoGallery()
       }
     }
 
@@ -529,8 +594,111 @@ export function HeroStudio3D({
         let currentCamZoom = 1.0
         let currentOffsetX = 0
         let currentOffsetY = 0
+        let currentRigScale = 1.0
+        let currentTheaterMix = 0
+        let initializedPose = false
+        let viewportW = width
+        let viewportH = height
+        let targetScrollProgress = 0
+        let currentScrollProgress = 0
+        let dockTrackingUntil = 0
+
+        const heroSlotMetrics: HeroSlotMetrics = {
+          cx: width * (width >= 1024 ? 0.72 : 0.5),
+          cy: height * (width >= 1024 ? 0.48 : 0.3),
+          width: Math.min(width * 0.8, 560),
+          height: Math.min(height * 0.5, 595),
+        }
+
+        const dockTargetMetrics: DockTargetMetrics = {
+          cx: width * 0.5 - (width >= 768 ? 130 : 0),
+          cy: height - (width >= 768 ? 38 : 32),
+          size: width >= 768 ? 38 : 48,
+        }
+
+        const deckEl = document.getElementById("top")
+        const sectionEls = SECTION_IDS.map((id) => document.getElementById(id)).filter(
+          (el): el is HTMLElement => el !== null,
+        )
+
+        const syncDockTargetRect = () => {
+          const isDesktopDock = window.innerWidth >= 768
+          const selector = isDesktopDock
+            ? '[data-dock-target="desktop-home"]'
+            : '[data-dock-target="mobile-toggle"]'
+          const targetEl = document.querySelector<HTMLElement>(selector)
+          if (targetEl) {
+            const r = targetEl.getBoundingClientRect()
+            if (r.width >= 20 && r.height >= 20) {
+              dockTargetMetrics.cx = r.left + r.width * 0.5
+              dockTargetMetrics.cy = r.top + r.height * 0.5
+              dockTargetMetrics.size = Math.min(r.width, r.height)
+              return
+            }
+          }
+          dockTargetMetrics.cx = window.innerWidth * 0.5 - (isDesktopDock ? 130 : 0)
+          dockTargetMetrics.cy = window.innerHeight - (isDesktopDock ? 38 : 32)
+          dockTargetMetrics.size = isDesktopDock ? 38 : 48
+        }
+
+        const measureTargets = () => {
+          // 1. Measure Hero anchor slot (compensated for deck scrollTop so it's accurate even if resized while scrolled down)
+          const slotEl = slotRef.current
+          if (slotEl) {
+            const r = slotEl.getBoundingClientRect()
+            if (r.width >= 40 && r.height >= 40) {
+              const scrollOffset = deckEl ? deckEl.scrollTop : 0
+              heroSlotMetrics.cx = r.left + r.width * 0.5
+              heroSlotMetrics.cy = r.top + scrollOffset + r.height * 0.5
+              heroSlotMetrics.width = r.width
+              heroSlotMetrics.height = r.height
+            }
+          }
+
+          // 2. Measure the active Dock target button (Desktop Home button or Mobile </> button)
+          syncDockTargetRect()
+        }
+
+        const desktopDockEl = document.querySelector<HTMLElement>('[data-dock-bar="desktop"]')
+        const onDockHoverActivity = () => {
+          dockTrackingUntil = performance.now() + 650
+        }
+        desktopDockEl?.addEventListener("pointerenter", onDockHoverActivity, { passive: true })
+        desktopDockEl?.addEventListener("pointermove", onDockHoverActivity, { passive: true })
+        desktopDockEl?.addEventListener("pointerleave", onDockHoverActivity, { passive: true })
+
+        const readScrollProgress = (): number => {
+          if (!deckEl) return 0
+          const stTop = deckEl.scrollTop
+          if (sectionEls.length >= 2) {
+            for (let i = 0; i < sectionEls.length - 1; i++) {
+              const topA = sectionEls[i].offsetTop
+              const topB = sectionEls[i + 1].offsetTop
+              if (stTop <= topB || i === sectionEls.length - 2) {
+                const span = Math.max(1, topB - topA)
+                const local = Math.max(0, Math.min(1, (stTop - topA) / span))
+                return i + local
+              }
+            }
+          }
+          return Math.max(
+            0,
+            Math.min(5, stTop / Math.max(1, deckEl.clientHeight)),
+          )
+        }
+
+        measureTargets()
+        targetScrollProgress = readScrollProgress()
+        currentScrollProgress = targetScrollProgress
+
+        const onDeckScroll = () => {
+          targetScrollProgress = readScrollProgress()
+        }
+        deckEl?.addEventListener("scroll", onDeckScroll, { passive: true })
 
         const updateCamera = (w: number, h: number) => {
+          viewportW = w
+          viewportH = h
           const aspect = w / Math.max(h, 1)
           camera.aspect = aspect
           const vFovRad = THREE.MathUtils.degToRad(camera.fov)
@@ -683,7 +851,6 @@ export function HeroStudio3D({
           renderedStatic = false
           setModelLoading(false)
           renderer.render(scene, camera)
-          window.dispatchEvent(new Event(HERO_3D_READY_EVENT))
         }
 
         const ensureModelLoaded = (id: HeroModelId) => {
@@ -733,6 +900,8 @@ export function HeroStudio3D({
               shutter: shot.shutter,
               aperture: shot.aperture,
               iso: shot.iso,
+              focalLength: shot.focalLength,
+              camera: shot.camera,
             })
           } else {
             camEntry.sonyLcd.drawStandby(vi)
@@ -769,6 +938,7 @@ export function HeroStudio3D({
         }
 
         const onPointerDown = (e: PointerEvent) => {
+          if (e.button !== 0 && e.pointerType === "mouse") return
           refreshCanvasRect()
           dragging = true
           setIsDragging(true)
@@ -776,14 +946,14 @@ export function HeroStudio3D({
           pointerMoved = 0
           velX = 0
           velY = 0
-          renderer.domElement.setPointerCapture?.(e.pointerId)
+          ;(e.currentTarget as HTMLElement | null)?.setPointerCapture?.(e.pointerId)
           updatePointerNdc(e.clientX, e.clientY)
         }
 
         const onPointerMove = (e: PointerEvent) => {
           if (
             docHidden ||
-            (!dragging && !inViewport && !engineRef.current.cameraFocusZoom)
+            (!dragging && !engineRef.current.isActiveSection && !engineRef.current.cameraFocusZoom)
           ) {
             return
           }
@@ -805,6 +975,7 @@ export function HeroStudio3D({
           dragging = false
           setIsDragging(false)
           renderer.domElement.releasePointerCapture?.(e.pointerId)
+          heroHitRef.current?.releasePointerCapture?.(e.pointerId)
 
           if (
             pointerMoved < 8 &&
@@ -832,36 +1003,41 @@ export function HeroStudio3D({
           }
         }
 
+        const onWindowResize = () => {
+          refreshCanvasRect()
+          measureTargets()
+          targetScrollProgress = readScrollProgress()
+        }
+
+        const heroHitEl = heroHitRef.current
         renderer.domElement.addEventListener("pointerdown", onPointerDown)
+        heroHitEl?.addEventListener("pointerdown", onPointerDown)
         window.addEventListener("pointermove", onPointerMove, { passive: true })
         window.addEventListener("pointerup", onPointerUp)
-        window.addEventListener("resize", refreshCanvasRect, { passive: true })
+        window.addEventListener("resize", onWindowResize, { passive: true })
         renderer.domElement.addEventListener("pointerleave", onPointerLeave)
+        heroHitEl?.addEventListener("pointerleave", onPointerLeave)
 
         const resizeObserver = new ResizeObserver(() => {
           if (!container || disposed) return
           const w = Math.max(container.clientWidth, 220)
           const h = Math.max(container.clientHeight, 160)
           renderer.setPixelRatio(
-            Math.min(window.devicePixelRatio || 1, isMobileViewport() ? 1.75 : 2),
+            Math.min(window.devicePixelRatio || 1, isMobileViewport() ? 1.5 : 2),
           )
           renderer.setSize(w, h, false)
           refreshCanvasRect()
+          measureTargets()
           updateCamera(w, h)
           renderer.render(scene, camera)
           renderedStatic = true
         })
         resizeObserver.observe(container)
+        if (slotRef.current) {
+          resizeObserver.observe(slotRef.current)
+        }
 
-        let inViewport = true
         let docHidden = document.hidden
-        const io = new IntersectionObserver(
-          (entries) => {
-            inViewport = Boolean(entries[0]?.isIntersecting)
-          },
-          { threshold: 0.05 },
-        )
-        io.observe(container)
         const onVisibility = () => {
           docHidden = document.hidden
         }
@@ -869,6 +1045,7 @@ export function HeroStudio3D({
 
         let rafId = 0
         let lastTime = performance.now()
+        let lastDockedRender = 0
         let elapsed = 0
 
         const animate = (now: number) => {
@@ -879,7 +1056,7 @@ export function HeroStudio3D({
           lastTime = now
 
           const st = engineRef.current
-          if (docHidden || (!inViewport && !st.isActiveSection)) return
+          if (docHidden) return
 
           const splashActive =
             document.documentElement.getAttribute("data-splash-active") === "true"
@@ -893,7 +1070,6 @@ export function HeroStudio3D({
           pointerLight.color.lerp(targetPointerColor, colorK)
 
           if (st.cameraFlipRequested && shownModel === "camera") {
-            // Smooth 180-degree spin along the shortest angular path to back LCD (level eye-line!)
             const backTargetY =
               Math.abs(Math.PI - currentRotY) <= Math.abs(-Math.PI - currentRotY)
                 ? Math.PI
@@ -906,7 +1082,6 @@ export function HeroStudio3D({
           }
 
           if (st.cameraCloseRequested && shownModel === "camera") {
-            // Smooth shortest-path spin back to front lens resting pose
             const restY = REST_ROTATION.camera.y
             const twoPi = Math.PI * 2
             const delta = ((((restY - currentRotY) + Math.PI) % twoPi) + twoPi) % twoPi - Math.PI
@@ -935,9 +1110,43 @@ export function HeroStudio3D({
           const shouldAnimate = !st.paused && !st.reducedMotion && !splashActive
           if (shouldAnimate) elapsed += dt
 
-          // Smooth true 3D zoom-in:
-          // - Normal back-LCD inspect (Stage 1 in Hero column): gentle 1.08x so 360° sideways orbits NEVER clip
-          // - Focused "View photo" theater mode (Stage 2 full viewport over blur): large centered unclipped Sony body
+          // Smooth scroll progress + Theater Focus blend + Dock hover lift
+          const scrollK = expDamp(10.0, dt)
+          const scrollDiff = Math.abs(targetScrollProgress - currentScrollProgress)
+          if (scrollDiff > 0.0002) {
+            currentScrollProgress += (targetScrollProgress - currentScrollProgress) * scrollK
+          } else {
+            currentScrollProgress = targetScrollProgress
+          }
+
+          const targetTheater = isFocusZoom ? 1 : 0
+          const theaterDiff = Math.abs(targetTheater - currentTheaterMix)
+          if (theaterDiff > 0.0005) {
+            currentTheaterMix += (targetTheater - currentTheaterMix) * expDamp(8.5, dt)
+          } else {
+            currentTheaterMix = targetTheater
+          }
+
+          // Smooth transition from Hero (0.0) directly into the Desktop Home button or Mobile </> button (1.0)
+          const dockRaw = Math.max(0, Math.min(1, currentScrollProgress / 0.85))
+          const dockMix = smoothstep(dockRaw)
+          const isTrackingDockHover = !isFocusZoom && dockMix > 0.02 && now < dockTrackingUntil
+          if (isTrackingDockHover) {
+            syncDockTargetRect()
+          }
+
+          // Raise WebGL canvas above section cards (z-[91]) once gliding into/parked in the z-[90] Dock button
+          if (stageOverlayRef.current) {
+            const desiredZ = isFocusZoom
+              ? "105"
+              : currentScrollProgress > 0.08
+                ? "91"
+                : "2"
+            if (stageOverlayRef.current.style.zIndex !== desiredZ) {
+              stageOverlayRef.current.style.zIndex = desiredZ
+            }
+          }
+
           const targetZoom = isFocusZoom
             ? isMobileViewport()
               ? 1.5
@@ -947,35 +1156,79 @@ export function HeroStudio3D({
                 ? 1.1
                 : 1.08
               : 1.0
-          const targetOffX = isFocusZoom
-            ? isMobileViewport()
-              ? 0
-              : 0.02
-            : isInspectingLcd
-              ? 0.03
-              : 0
-          const targetOffY = isFocusZoom
-            ? isMobileViewport()
-              ? 0.02
-              : 0.03
-            : isInspectingLcd
-              ? 0.08
-              : 0
-          const zoomK = expDamp(7.5, dt)
+
+          const vFovRad = THREE.MathUtils.degToRad(camera.fov)
+          const camZ = baseCamDist / currentCamZoom
+          const visH = 2 * camZ * Math.tan(vFovRad / 2)
+          const visW = visH * (viewportW / Math.max(viewportH, 1))
+          const pxPerUnit = viewportH / Math.max(visH, 0.001)
+
+          // Exact visual scale for Hero slot AND exact miniature scale seated inside the Dock button
+          const slotMin = Math.max(
+            210,
+            Math.min(heroSlotMetrics.width, heroSlotMetrics.height),
+          )
+          const heroScale = Math.max(
+            0.38,
+            Math.min(1.25, slotMin / (2 * STAGE_BOUNDING_RADIUS * 1.07) / pxPerUnit),
+          )
+          const dockTargetPx = dockTargetMetrics.size * 0.94
+          const dockScale = Math.max(
+            0.04,
+            dockTargetPx / (2 * STAGE_BOUNDING_RADIUS) / pxPerUnit,
+          )
+
+          const targetPx = lerp(heroSlotMetrics.cx, dockTargetMetrics.cx, dockMix)
+          const targetPy = lerp(heroSlotMetrics.cy, dockTargetMetrics.cy, dockMix)
+          const glideWorldX = ((targetPx / Math.max(viewportW, 1)) * 2 - 1) * (visW * 0.5)
+          const glideWorldY = (1 - (targetPy / Math.max(viewportH, 1)) * 2) * (visH * 0.5)
+          const glideScale = lerp(heroScale, dockScale, dockMix)
+
+          const theaterOffX = isMobileViewport() ? 0 : 0.02
+          const theaterOffY = isMobileViewport() ? 0.02 : 0.03
+          const heroInspectOffX = isInspectingLcd && !isFocusZoom ? 0.03 : 0
+          const heroInspectOffY = isInspectingLcd && !isFocusZoom ? 0.08 : 0
+
+          const targetOffX = lerp(glideWorldX + heroInspectOffX, theaterOffX, currentTheaterMix)
+          const targetOffY = lerp(glideWorldY + heroInspectOffY, theaterOffY, currentTheaterMix)
+          const targetRigScale = lerp(glideScale, 1.0, currentTheaterMix)
+          const scrollRotY = lerp(
+            Math.sin(currentScrollProgress * Math.PI) * (st.reducedMotion ? 0.2 : 0.65),
+            0,
+            currentTheaterMix,
+          )
+          const targetShadowOp = lerp(0.78 * (1 - dockMix), 0, currentTheaterMix)
+
+          // Snap immediately on first frame so the model starts cleanly inside Hero's slot with zero slide-in drift
+          if (!initializedPose) {
+            initializedPose = true
+            currentOffsetX = targetOffX
+            currentOffsetY = targetOffY
+            currentRigScale = targetRigScale
+          }
+
+          const zoomK = expDamp(isTrackingDockHover ? 26 : 9.5, dt)
           const zoomDiff =
             Math.abs(targetZoom - currentCamZoom) +
             Math.abs(targetOffX - currentOffsetX) +
-            Math.abs(targetOffY - currentOffsetY)
+            Math.abs(targetOffY - currentOffsetY) +
+            Math.abs(targetRigScale - currentRigScale)
 
-          if (zoomDiff > 0.0008) {
+          if (zoomDiff > 0.0004) {
             currentCamZoom += (targetZoom - currentCamZoom) * zoomK
             currentOffsetX += (targetOffX - currentOffsetX) * zoomK
             currentOffsetY += (targetOffY - currentOffsetY) * zoomK
+            currentRigScale += (targetRigScale - currentRigScale) * zoomK
             const activeDist = baseCamDist / currentCamZoom
-            const camY = activeDist * 0.14 * Math.max(0.12, 1 - (currentCamZoom - 1) * 1.4)
+            const camY =
+              currentTheaterMix < 0.02
+                ? activeDist * 0.06 * (1 - dockMix)
+                : activeDist * 0.14 * Math.max(0.12, 1 - (currentCamZoom - 1) * 1.4)
             camera.position.set(0, camY, activeDist)
             camera.lookAt(0, 0, 0)
           }
+
+          ;(shadowPlane.material as import("three").MeshBasicMaterial).opacity = targetShadowOp
 
           const activeEntry = shownModel ? loadedModels.get(shownModel) : undefined
           if (activeEntry) {
@@ -994,23 +1247,36 @@ export function HeroStudio3D({
             velY *= inertiaDecay
             velX *= inertiaDecay
             if (shouldAnimate && !isInspectingLcd) {
-              swayOffsetY = Math.sin(elapsed * 0.62) * 0.17
+              // Graceful front-facing 3D showcase sway so screen/lens/keys always remain recognizable in the mini Dock tile
+              swayOffsetY =
+                dockMix > 0.5
+                  ? Math.sin(elapsed * 0.85) * 0.38
+                  : Math.sin(elapsed * 0.62) * 0.17
             }
           }
 
-          const smoothK = expDamp(isInspectingLcd ? 11.5 : 8.5, dt)
-          const pScale = isFocusZoom ? 0 : isInspectingLcd ? 0.25 : 1
+          const smoothK = expDamp(isInspectingLcd ? 11.5 : 9.0, dt)
+          const pScale =
+            isFocusZoom || dockMix > 0.25
+              ? 0
+              : isInspectingLcd
+                ? 0.25
+                : 1
           const goalRotX = targetRotX - parallaxY * 0.075 * pScale
-          const goalRotY = targetRotY + swayOffsetY + parallaxX * 0.13 * pScale
+          const goalRotY = targetRotY + scrollRotY + swayOffsetY + parallaxX * 0.13 * pScale
           currentRotX += (goalRotX - currentRotX) * smoothK
           currentRotY += (goalRotY - currentRotY) * smoothK
 
           rig.rotation.x = currentRotX
           rig.rotation.y = currentRotY
+          rig.rotation.z = 0
+          rig.scale.setScalar(currentRigScale)
           rig.position.x = currentOffsetX
           rig.position.y =
             currentOffsetY +
-            (shouldAnimate && !isInspectingLcd ? Math.sin(elapsed * 1.1) * 0.032 : 0)
+            (shouldAnimate && !isInspectingLcd
+              ? Math.sin(elapsed * 1.2) * lerp(0.032, 0.008, dockMix)
+              : 0)
 
           pointerLight.position.x +=
             (1.4 + parallaxX * 2.2 - pointerLight.position.x) * smoothK
@@ -1021,6 +1287,9 @@ export function HeroStudio3D({
             Math.abs(1 - transitionScale) +
             Math.abs(transitionLift) +
             zoomDiff +
+            scrollDiff +
+            theaterDiff +
+            (isTrackingDockHover ? 1 : 0) +
             Math.abs(goalRotY - currentRotY) +
             Math.abs(goalRotX - currentRotX) +
             Math.abs(velX) +
@@ -1033,7 +1302,6 @@ export function HeroStudio3D({
           p.auditScanPulse = Math.max(0, p.auditScanPulse - dt * 0.72)
           p.cameraShutterPulse = Math.max(0, p.cameraShutterPulse - dt * 2.2)
 
-          // Sample real-time FFT audio energy + exact currentTime musical choreography
           if (p.playingInstrument) {
             p.audioLevels = sampleInstrumentAudioLevels(p.playingInstrument)
             const pb = getInstrumentPlaybackState(p.playingInstrument)
@@ -1055,10 +1323,22 @@ export function HeroStudio3D({
             activePulse += activeEntry.update(dt, elapsed, now, shouldAnimate, p)
           }
 
-          // Demand-driven WebGL rendering during LCD photo inspect/theater zoom:
-          // drops GPU usage to ~0% once zoomed & settled over the blurred backdrop!
+          // Full 60/120 FPS at Hero, during scroll glides, Dock hover magnification, live instrument playback, or Theater Focus;
+          // gentle ~30 FPS battery-saving cadence while resting in the Dock button on other sections.
+          const isQuietlyDocked =
+            dockMix > 0.98 &&
+            !isInspectingLcd &&
+            !isTrackingDockHover &&
+            scrollDiff < 0.0005 &&
+            zoomDiff < 0.0005 &&
+            !dragging
           const continuousAmbientMotion = shouldAnimate && !isInspectingLcd
-          if (
+          if (isQuietlyDocked && renderedStatic && activePulse <= 0.02) {
+            if (now - lastDockedRender >= 32) {
+              renderer.render(scene, camera)
+              lastDockedRender = now
+            }
+          } else if (
             continuousAmbientMotion ||
             !renderedStatic ||
             dragging ||
@@ -1066,6 +1346,7 @@ export function HeroStudio3D({
           ) {
             renderer.render(scene, camera)
             renderedStatic = true
+            lastDockedRender = now
           }
         }
 
@@ -1078,13 +1359,18 @@ export function HeroStudio3D({
           engineRef.current.updateSonyLcd = null
           window.cancelAnimationFrame(rafId)
           resizeObserver.disconnect()
-          io.disconnect()
           document.removeEventListener("visibilitychange", onVisibility)
           renderer.domElement.removeEventListener("pointerdown", onPointerDown)
+          heroHitEl?.removeEventListener("pointerdown", onPointerDown)
           window.removeEventListener("pointermove", onPointerMove)
           window.removeEventListener("pointerup", onPointerUp)
-          window.removeEventListener("resize", refreshCanvasRect)
+          window.removeEventListener("resize", onWindowResize)
+          deckEl?.removeEventListener("scroll", onDeckScroll)
+          desktopDockEl?.removeEventListener("pointerenter", onDockHoverActivity)
+          desktopDockEl?.removeEventListener("pointermove", onDockHoverActivity)
+          desktopDockEl?.removeEventListener("pointerleave", onDockHoverActivity)
           renderer.domElement.removeEventListener("pointerleave", onPointerLeave)
+          heroHitEl?.removeEventListener("pointerleave", onPointerLeave)
 
           loadedModels.forEach(({ group }) => {
             group.traverse((obj) => {
@@ -1139,7 +1425,7 @@ export function HeroStudio3D({
 
   return (
     <div className={cn("relative flex h-full w-full flex-col", className)}>
-      {/* Soft blurred dark backdrop behind the zoomed 3D Sony α7 IV during "View photo" focus */}
+      {/* Soft blurred dark backdrop behind the zoomed 3D Sony during "View photo" focus */}
       {isTheaterFocus && (
         <div
           aria-hidden="true"
@@ -1148,13 +1434,9 @@ export function HeroStudio3D({
         />
       )}
 
-      <div
-        className={cn(
-          "relative min-h-0 flex-1",
-          isTheaterFocus && "fixed inset-0 z-[105] flex items-center justify-center",
-        )}
-      >
-        {/* Dynamic Studio Light Pool */}
+      {/* Hero Stage Anchor Slot (always stays in Hero layout flow!) */}
+      <div ref={slotRef} className="relative min-h-0 flex-1">
+        {/* Dynamic Studio Light Pool inside Hero */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 flex items-center justify-center"
@@ -1177,28 +1459,54 @@ export function HeroStudio3D({
           </div>
         )}
 
-        {!webglFailed ? (
-          <div
-            ref={hostRef}
-            role="img"
-            aria-label={
-              isVi
-                ? `Mô hình 3D tương tác: ${activeModel}`
-                : `Interactive 3D model: ${activeModel}`
-            }
-            className={cn(
-              "relative z-10 h-full w-full select-none transition-opacity duration-400",
-              webglReady ? "opacity-100" : "opacity-0",
-              isDragging ? "cursor-grabbing" : "cursor-grab",
-            )}
-          />
-        ) : (
-          <div className="relative z-10 flex h-full w-full items-center justify-center text-xs text-muted-foreground">
-            {isVi ? "Trình duyệt không hỗ trợ WebGL 3D." : "WebGL 3D unavailable."}
-          </div>
-        )}
+        {/* Hero-only interactive drag/click hit area (keeps all Hero buttons & touch vertical scroll 100% responsive) */}
+        <div
+          ref={heroHitRef}
+          aria-hidden="true"
+          style={{ touchAction: "pan-y" }}
+          className={cn(
+            "absolute inset-0 z-10 select-none",
+            !isTheaterFocus && !webglFailed ? "block" : "hidden",
+            isDragging ? "cursor-grabbing" : "cursor-grab",
+          )}
+        />
 
-        {/* Top-right X Close button & clean photo caption while in Theater Focus zoom */}
+        {/* Single Persistent Full-Viewport WebGL Stage (Desktop + Mobile):
+            - Hero: z-[2] (behind Hero buttons & chrome)
+            - Scrolled down: z-[91] pointer-events-none (miniature 3D model seated directly inside Desktop Home / Mobile </> Dock button)
+            - Theater Focus ("View photo"): z-[105] pointer-events-auto above blur backdrop */}
+        <div
+          ref={stageOverlayRef}
+          className={cn(
+            "fixed inset-0",
+            isTheaterFocus
+              ? "z-[105] flex items-center justify-center"
+              : "pointer-events-none z-[2]",
+          )}
+        >
+          {!webglFailed ? (
+            <div
+              ref={hostRef}
+              role="img"
+              aria-label={
+                isVi
+                  ? `Mô hình 3D tương tác: ${activeModel}`
+                  : `Interactive 3D model: ${activeModel}`
+              }
+              className={cn(
+                "h-full w-full select-none transition-opacity duration-400",
+                webglReady ? "opacity-100" : "opacity-0",
+                isTheaterFocus && (isDragging ? "cursor-grabbing" : "cursor-grab"),
+              )}
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
+              {isVi ? "Trình duyệt không hỗ trợ WebGL 3D." : "WebGL 3D unavailable."}
+            </div>
+          )}
+        </div>
+
+        {/* Top-right X Close button & clean photo switcher while in Theater Focus zoom */}
         {isTheaterFocus && (
           <>
             <button
@@ -1212,13 +1520,39 @@ export function HeroStudio3D({
             </button>
 
             {activeShotMeta && (
-              <div className="pointer-events-none fixed bottom-6 left-1/2 z-[106] flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/12 bg-[#141418]/90 px-4 py-1.5 backdrop-blur-xl">
-                <span className="max-w-[60vw] truncate text-xs font-medium text-foreground">
-                  {activeShotMeta.title}
-                </span>
-                <span className="font-mono text-[11px] text-accent tabular-nums">
-                  {activeShotMeta.seen}/{activeShotMeta.total}
-                </span>
+              <div className="fixed bottom-5 left-1/2 z-[106] flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/14 bg-[#141418]/92 p-1 shadow-[0_12px_36px_rgba(0,0,0,0.55)] backdrop-blur-xl sm:bottom-6">
+                {activeShotMeta.total > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => stepCameraShot("prev", true)}
+                    aria-label={isVi ? "Ảnh trước" : "Previous photo"}
+                    title={isVi ? "Ảnh trước (←)" : "Previous (←)"}
+                    className="flex h-7 w-7 items-center justify-center rounded-full text-foreground/75 transition-colors hover:bg-white/10 hover:text-accent active:scale-95"
+                  >
+                    <ChevronLeft className="h-4 w-4" strokeWidth={2} />
+                  </button>
+                )}
+
+                <div className="flex items-center gap-2 px-2.5">
+                  <span className="max-w-[52vw] truncate text-xs font-medium text-foreground sm:max-w-[260px]">
+                    {activeShotMeta.title}
+                  </span>
+                  <span className="font-mono text-[11px] text-accent tabular-nums">
+                    {activeShotMeta.seen}/{activeShotMeta.total}
+                  </span>
+                </div>
+
+                {activeShotMeta.total > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => stepCameraShot("next", true)}
+                    aria-label={isVi ? "Ảnh tiếp theo" : "Next photo"}
+                    title={isVi ? "Ảnh tiếp theo (→)" : "Next (→)"}
+                    className="flex h-7 w-7 items-center justify-center rounded-full text-foreground/75 transition-colors hover:bg-white/10 hover:text-accent active:scale-95"
+                  >
+                    <ChevronRight className="h-4 w-4" strokeWidth={2} />
+                  </button>
+                )}
               </div>
             )}
           </>

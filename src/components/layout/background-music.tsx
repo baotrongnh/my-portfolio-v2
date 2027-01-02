@@ -1,19 +1,45 @@
 "use client"
 
 import {
+  SECTION_IDS,
+  useActiveSection,
+  type SectionId,
+} from "@/components/providers/active-section-provider"
+import {
   BGM_RELEASE_EVENT,
   BGM_SUPPRESS_EVENT,
   GLOBAL_MUTE_EVENT,
+  INSTRUMENT_PLAY_CHANGE_EVENT,
   stopInstrumentTrack,
+  type InstrumentModelId,
 } from "@/lib/studio-audio"
 import { cn } from "@/lib/utils"
-import { Volume2, VolumeX } from "lucide-react"
+import { VolumeX } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useLocale, useTranslations } from "next-intl"
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
+
+const SECTION_LABEL_KEY: Record<SectionId, string> = {
+  hero: "home",
+  about: "about",
+  experience: "experience",
+  skill: "skills",
+  project: "projects",
+  contact: "contact",
+}
 
 const TARGET_BGM_VOLUME = 0.3
 
+const INSTRUMENT_NAMES: Record<InstrumentModelId, { vi: string; en: string }> = {
+  piano: { vi: "Piano", en: "Piano" },
+  guitar: { vi: "Guitar", en: "Guitar" },
+  flute: { vi: "Sáo trúc", en: "Flute" },
+  violin: { vi: "Violin", en: "Violin" },
+}
+
 export function BackgroundMusic() {
+  const locale = useLocale()
+  const isVi = locale === "vi"
   const audioRef = useRef<HTMLAudioElement>(null)
   const savedMuteRef = useRef(false)
   const isMutedRef = useRef(false)
@@ -25,6 +51,8 @@ export function BackgroundMusic() {
 
   const [isMuted, setIsMuted] = useState(false)
   const [isPlaying, setIsPlaying] = useState(false)
+  const [activeInstrument, setActiveInstrument] =
+    useState<InstrumentModelId | null>(null)
 
   const cancelFade = useCallback(() => {
     if (fadeRafRef.current !== null) {
@@ -74,6 +102,17 @@ export function BackgroundMusic() {
 
     return () => cancelFade()
   }, [cancelFade])
+
+  // Track active 3D instrument playback so the sound-wave badge reflects live instrument tracks too
+  useEffect(() => {
+    const onInstrumentChange = (e: Event) => {
+      const id = (e as CustomEvent<InstrumentModelId | null>).detail ?? null
+      setActiveInstrument(id)
+    }
+    window.addEventListener(INSTRUMENT_PLAY_CHANGE_EVENT, onInstrumentChange)
+    return () =>
+      window.removeEventListener(INSTRUMENT_PLAY_CHANGE_EVENT, onInstrumentChange)
+  }, [])
 
   // Coordinate clean BGM pause / resume when a 3D musical instrument track plays
   useEffect(() => {
@@ -125,7 +164,7 @@ export function BackgroundMusic() {
     }
   }, [fadeVolume])
 
-  // Try to start background music on first user interaction (unless an instrument started first)
+  // Start background music on first user interaction (unless an instrument started first)
   useEffect(() => {
     const cleanupListeners = () => {
       window.removeEventListener("click", handleInteraction)
@@ -215,6 +254,20 @@ export function BackgroundMusic() {
     }
   }, [])
 
+  const soundActive = Boolean(activeInstrument) || (isPlaying && !isMuted)
+
+  const statusLabel = activeInstrument
+    ? isVi
+      ? `Đang phát · ${INSTRUMENT_NAMES[activeInstrument].vi}`
+      : `Playing · ${INSTRUMENT_NAMES[activeInstrument].en}`
+    : soundActive
+      ? isVi
+        ? "Nhạc nền · Tắt tiếng"
+        : "Ambient · Mute"
+      : isVi
+        ? "Bật nhạc nền"
+        : "Play ambient music"
+
   return (
     <>
       <audio
@@ -224,46 +277,130 @@ export function BackgroundMusic() {
         preload="none"
       />
 
-      {/* Mute/Unmute Button — Top Left */}
-      <motion.button
+      {/* Refined Sound-Wave Audio Button + Mobile Top Progress — Top Left */}
+      <motion.div
         initial={{ opacity: 0, x: -20 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ delay: 1.6, duration: 0.45 }}
-        onClick={toggleMute}
-        className={cn(
-          "fixed top-5 left-5 z-[100] flex items-center justify-center",
-          "w-11 h-11 rounded-full",
-          "bg-[#141418]/92 backdrop-blur-xl border border-white/10",
-          "hover:bg-white/10 hover:border-white/20",
-          "transition-all duration-300 ease-out",
-          "group cursor-pointer",
-        )}
-        aria-label={isMuted ? "Unmute music" : "Mute music"}
+        className="group fixed top-4 left-4 z-[100] flex items-center gap-1.5 sm:gap-2"
       >
-        <AnimatePresence mode="wait">
-          {isMuted || !isPlaying ? (
-            <motion.div
-              key="muted"
-              initial={{ opacity: 0, scale: 0.5, rotate: -90 }}
-              animate={{ opacity: 1, scale: 1, rotate: 0 }}
-              exit={{ opacity: 0, scale: 0.5, rotate: 90 }}
-              transition={{ duration: 0.2 }}
-            >
-              <VolumeX className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors" />
-            </motion.div>
-          ) : (
-            <motion.div
-              key="playing"
-              initial={{ opacity: 0, scale: 0.5, rotate: 90 }}
-              animate={{ opacity: 1, scale: 1, rotate: 0 }}
-              exit={{ opacity: 0, scale: 0.5, rotate: -90 }}
-              transition={{ duration: 0.2 }}
-            >
-              <Volume2 className="w-5 h-5 text-primary group-hover:text-foreground transition-colors" />
-            </motion.div>
+        <button
+          type="button"
+          onClick={toggleMute}
+          className={cn(
+            "relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border backdrop-blur-xl transition-all duration-300 ease-out active:scale-95 sm:h-10 sm:w-10",
+            soundActive
+              ? "border-accent/40 bg-[#141418]/92 shadow-[0_0_20px_-6px_var(--accent)] hover:border-accent/70 hover:bg-[#1b1b22]"
+              : "border-white/10 bg-[#141418]/92 hover:border-white/25 hover:bg-white/10",
           )}
-        </AnimatePresence>
-      </motion.button>
+          aria-label={statusLabel}
+          title={statusLabel}
+        >
+          <AnimatePresence mode="wait" initial={false}>
+            {soundActive ? (
+              <motion.span
+                key="wave"
+                initial={{ opacity: 0, scale: 0.65 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.65 }}
+                transition={{ duration: 0.18 }}
+                aria-hidden="true"
+                className="flex h-3.5 items-end gap-[2.5px]"
+              >
+                <span
+                  className="sound-wave-bar h-3.5 w-[2.5px] rounded-full bg-accent"
+                  style={
+                    {
+                      "--wave-dur": "0.92s",
+                      "--wave-delay": "0s",
+                    } as CSSProperties
+                  }
+                />
+                <span
+                  className="sound-wave-bar h-3.5 w-[2.5px] rounded-full bg-accent"
+                  style={
+                    {
+                      "--wave-dur": "0.72s",
+                      "--wave-delay": "-0.34s",
+                    } as CSSProperties
+                  }
+                />
+                <span
+                  className="sound-wave-bar h-3.5 w-[2.5px] rounded-full bg-accent"
+                  style={
+                    {
+                      "--wave-dur": "1.08s",
+                      "--wave-delay": "-0.18s",
+                    } as CSSProperties
+                  }
+                />
+              </motion.span>
+            ) : (
+              <motion.span
+                key="muted"
+                initial={{ opacity: 0, scale: 0.65 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.65 }}
+                transition={{ duration: 0.18 }}
+                className="flex items-center justify-center"
+              >
+                <VolumeX className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" />
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </button>
+
+        {/* Mobile Compact 6-Dot Section Progress right beside Audio Button */}
+        <MobileTopProgress />
+
+        {/* Minimal Desktop Hover Status Pill */}
+        <span className="pointer-events-none hidden -translate-x-1 items-center gap-1.5 rounded-full border border-white/10 bg-[#141418]/92 px-2.5 py-1 text-[11px] font-medium whitespace-nowrap text-foreground/85 opacity-0 backdrop-blur-xl transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100 md:inline-flex">
+          {soundActive && (
+            <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+          )}
+          <span>{statusLabel}</span>
+        </span>
+      </motion.div>
     </>
+  )
+}
+
+function MobileTopProgress() {
+  const t = useTranslations("Dock")
+  const { activeSection, scrollToSection } = useActiveSection()
+  const activeIdx = Math.max(0, SECTION_IDS.indexOf(activeSection))
+
+  return (
+    <nav
+      aria-label="Section progress"
+      className="flex h-9 items-center gap-0.5 rounded-full border border-white/10 bg-[#141418]/92 px-2 backdrop-blur-xl md:hidden"
+    >
+      {SECTION_IDS.map((id, idx) => {
+        const isActive = activeSection === id
+        const isPassed = idx < activeIdx
+        const label = t(SECTION_LABEL_KEY[id])
+        return (
+          <button
+            key={`top-dot-${id}`}
+            type="button"
+            onClick={() => scrollToSection(id)}
+            aria-label={t("goTo", { section: label })}
+            aria-current={isActive ? "step" : undefined}
+            className="flex h-6 items-center justify-center px-[1.5px] focus-visible:outline-none"
+          >
+            <span
+              className={cn(
+                "block h-1.5 rounded-full transition-all duration-300",
+                isActive
+                  ? "w-3 bg-accent shadow-[0_0_8px_var(--accent)]"
+                  : isPassed
+                    ? "w-1.5 bg-accent/65"
+                    : "w-1.5 bg-white/25",
+              )}
+            />
+          </button>
+        )
+      })}
+    </nav>
   )
 }

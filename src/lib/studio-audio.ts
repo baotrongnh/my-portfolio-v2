@@ -32,6 +32,16 @@ const DEFAULT_TRACK_TRIM: Record<
 export const BGM_SUPPRESS_EVENT = "nhbt:bgm-suppress"
 export const BGM_RELEASE_EVENT = "nhbt:bgm-release"
 export const GLOBAL_MUTE_EVENT = "nhbt:global-mute"
+export const INSTRUMENT_PLAY_CHANGE_EVENT = "nhbt:instrument-play-change"
+
+function dispatchInstrumentChange(id: InstrumentModelId | null) {
+  if (typeof window === "undefined") return
+  window.dispatchEvent(
+    new CustomEvent<InstrumentModelId | null>(INSTRUMENT_PLAY_CHANGE_EVENT, {
+      detail: id,
+    }),
+  )
+}
 
 export interface LiveAudioLevels {
   overall: number
@@ -173,6 +183,7 @@ function finishCurrentTrack(id: InstrumentModelId) {
     }
   }
 
+  dispatchInstrumentChange(null)
   dispatchBgmEvent(BGM_RELEASE_EVENT)
   cb?.()
 }
@@ -287,6 +298,7 @@ export function stopInstrumentTrack(resumeBgm = true) {
     }
   }
 
+  dispatchInstrumentChange(null)
   if (resumeBgm) {
     dispatchBgmEvent(BGM_RELEASE_EVENT)
   }
@@ -322,6 +334,7 @@ export function playInstrumentTrack(
 
   currentInstrument = id
   currentOnEnd = onStoppedOrEnded ?? null
+  dispatchInstrumentChange(id)
 
   const startAtFirstNote = () => {
     if (currentInstrument !== id) return

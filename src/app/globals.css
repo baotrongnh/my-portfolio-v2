@@ -139,6 +139,12 @@ html[data-hero-mode="photo"] {
   padding-bottom: clamp(5rem, 10vh, 6rem);
 }
 
+/* Keep non-Hero section content cleanly above the persistent z-[2] floating 3D stage while keeping #hero unisolated for fixed WebGL & Theater Focus */
+.snap-section:not(#hero) .section-inner {
+  position: relative;
+  z-index: 10;
+}
+
 .viewport-fit-section .section-inner {
   height: 100%;
   min-height: 0;
@@ -276,18 +282,13 @@ html[data-hero-mode="photo"] {
 
 .hero-section {
   position: relative;
-  isolation: isolate;
-}
-
-/* Allow the live 3D Sony α7 IV stage to rise cleanly above Dock & chrome during focused photo inspect */
-html[data-camera-focus="true"] .hero-section {
-  isolation: auto;
 }
 
 .hero-grid {
   position: absolute;
   inset: 0;
-  z-index: -2;
+  z-index: 0;
+  pointer-events: none;
   opacity: 0.22;
   background-image: radial-gradient(circle, var(--accent-grid, rgba(103, 150, 245, 0.22)) 1px, transparent 1px);
   background-size: 24px 24px;
@@ -297,7 +298,7 @@ html[data-camera-focus="true"] .hero-section {
 
 .hero-glow {
   position: absolute;
-  z-index: -1;
+  z-index: 0;
   width: 540px;
   height: 540px;
   border-radius: 9999px;
@@ -381,8 +382,20 @@ html[data-active-section]:not([data-active-section="hero"]) .hero-glow {
   }
 }
 
+@keyframes sound-wave-bar {
+  0%, 100% { transform: scaleY(0.32); }
+  50% { transform: scaleY(1); }
+}
+
+.sound-wave-bar {
+  transform-origin: center bottom;
+  will-change: transform;
+  animation: sound-wave-bar var(--wave-dur, 0.9s) ease-in-out var(--wave-delay, 0s) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .hero-glow {
+  .hero-glow,
+  .sound-wave-bar {
     animation: none;
   }
   .hello-stroke-path {

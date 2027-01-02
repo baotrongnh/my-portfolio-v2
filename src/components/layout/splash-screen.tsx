@@ -15,7 +15,6 @@ import { AppleHelloEnglishEffect } from "@/components/ui/apple-hello-effect"
 const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const
 
 export const SPLASH_DRAW_COMPLETE_EVENT = "nhbt:splash-draw-complete"
-export const HERO_3D_READY_EVENT = "nhbt:hero-3d-ready"
 
 export function SplashScreen({ children }: { children: React.ReactNode }) {
   const t = useTranslations("HomePage")

@@ -49,7 +49,7 @@ export const metadata: Metadata = {
       {
         url: siteConfig.image,
         width: 1200,
-        height: 1200,
+        height: 800,
         alt: `${siteConfig.name} portrait`,
       },
     ],

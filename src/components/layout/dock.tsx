@@ -73,6 +73,7 @@ function FloatingDockDesktop() {
 
   return (
     <nav
+      data-dock-bar="desktop"
       aria-label="Primary"
       onMouseEnter={() => {
         if (iconCentersRef.current.length !== DOCK_ITEMS.length) {
@@ -99,6 +100,7 @@ function FloatingDockDesktop() {
           icon={item.icon}
           target={item.target}
           isActive={item.target === activeSection}
+          isModelHost={item.target === "hero" && activeSection !== "hero"}
         />
       ))}
     </nav>
@@ -109,6 +111,7 @@ function FloatingDockMobile() {
   const t = useTranslations("Dock")
   const [open, setOpen] = useState(false)
   const { activeSection, scrollToSection } = useActiveSection()
+  const isModelDocked = activeSection !== "hero"
 
   return (
     <div className="relative block md:hidden">
@@ -157,16 +160,31 @@ function FloatingDockMobile() {
           </>
         )}
       </AnimatePresence>
+
+      {/* Centered Mobile Dock Toggle — at Hero shows </>, on other sections hosts the miniature 3D model and opens the Dock on tap */}
       <button
+        data-dock-target="mobile-toggle"
         type="button"
         onClick={() => setOpen(!open)}
         className={cn(
-          "mobile-dock-button relative z-50 flex h-12 w-12 items-center justify-center rounded-full border border-white/10 text-foreground backdrop-blur-xl transition-transform active:scale-95",
+          "mobile-dock-button relative z-50 flex h-12 w-12 items-center justify-center rounded-full border text-foreground backdrop-blur-xl transition-all duration-300 active:scale-95",
+          open
+            ? "border-accent/60 text-accent"
+            : isModelDocked
+              ? "border-accent/30"
+              : "border-white/10",
         )}
         aria-label={t("toggleNavigation")}
         aria-expanded={open}
       >
-        <CodeXml className="h-5 w-5" strokeWidth={1.75} />
+        <CodeXml
+          className={cn(
+            "h-4 w-4 transition-all duration-300 ease-out",
+            isModelDocked &&
+              "[[data-dock-3d=true]_&]:scale-50 [[data-dock-3d=true]_&]:opacity-0",
+          )}
+          strokeWidth={1.85}
+        />
       </button>
     </div>
   )
@@ -181,6 +199,7 @@ function IconContainer({
   icon,
   target,
   isActive,
+  isModelHost,
 }: {
   mouseX: MotionValue
   index: number
@@ -190,6 +209,7 @@ function IconContainer({
   icon: React.ReactNode
   target: SectionId
   isActive: boolean
+  isModelHost: boolean
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const { scrollToSection } = useSectionActions()
@@ -226,6 +246,7 @@ function IconContainer({
           ref.current = el
           registerNode(el)
         }}
+        data-dock-target={target === "hero" ? "desktop-home" : undefined}
         style={prefersReducedMotion ? { width: 38, height: 38 } : { width, height }}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
@@ -233,7 +254,9 @@ function IconContainer({
           "relative flex aspect-square items-center justify-center rounded-xl transition-colors duration-150",
           isActive
             ? "bg-primary text-primary-foreground"
-            : "bg-white/[0.05] text-foreground/75 hover:bg-white/[0.11] hover:text-foreground",
+            : isModelHost
+              ? "border border-accent/25 bg-white/[0.06] text-foreground/75 hover:border-accent/55 hover:bg-white/[0.11]"
+              : "bg-white/[0.05] text-foreground/75 hover:bg-white/[0.11] hover:text-foreground",
         )}
       >
         <AnimatePresence>
@@ -252,7 +275,11 @@ function IconContainer({
 
         <motion.div
           style={prefersReducedMotion ? { width: 18, height: 18 } : { width: iconSize, height: iconSize }}
-          className="flex items-center justify-center"
+          className={cn(
+            "flex items-center justify-center transition-all duration-300 ease-out",
+            isModelHost &&
+              "[[data-dock-3d=true]_&]:scale-50 [[data-dock-3d=true]_&]:opacity-0",
+          )}
         >
           {icon}
         </motion.div>
