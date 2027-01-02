@@ -1,301 +1,314 @@
-// Procedural CanvasTexture builders for the 3D Hero Studio models.
+// High-resolution procedural PBR & detail textures for photorealistic 3D Hero models.
+
+function applySharpness(
+  tex: import("three").CanvasTexture,
+  THREE: typeof import("three"),
+  isColor = true,
+  anisotropy = 8,
+) {
+  tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace
+  tex.anisotropy = anisotropy
+  tex.needsUpdate = true
+  return tex
+}
 
 export function createContactShadowTexture(THREE: typeof import("three")) {
   const canvas = document.createElement("canvas")
   canvas.width = 512
   canvas.height = 512
   const ctx = canvas.getContext("2d")!
-  const grad = ctx.createRadialGradient(256, 256, 20, 256, 256, 236)
-  grad.addColorStop(0, "rgba(0, 0, 0, 0.72)")
-  grad.addColorStop(0.55, "rgba(0, 0, 0, 0.32)")
+  const grad = ctx.createRadialGradient(256, 256, 18, 256, 256, 240)
+  grad.addColorStop(0, "rgba(0, 0, 0, 0.78)")
+  grad.addColorStop(0.42, "rgba(0, 0, 0, 0.42)")
+  grad.addColorStop(0.75, "rgba(0, 0, 0, 0.1)")
   grad.addColorStop(1, "rgba(0, 0, 0, 0)")
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, 512, 512)
-  const tex = new THREE.CanvasTexture(canvas)
-  tex.colorSpace = THREE.SRGBColorSpace
-  return tex
+  return applySharpness(new THREE.CanvasTexture(canvas), THREE, true, 4)
 }
 
-export function createCodeEditorTexture(THREE: typeof import("three"), buildOk = false) {
+// Retina-sharp MacBook Pro macOS + IDE screen (1536x960 with authentic macOS menu bar, notch & dock)
+export function createMacBookScreenTexture(
+  THREE: typeof import("three"),
+  buildSuccess = false,
+) {
   const canvas = document.createElement("canvas")
-  canvas.width = 1024
-  canvas.height = 640
+  canvas.width = 1536
+  canvas.height = 960
   const ctx = canvas.getContext("2d")!
 
-  ctx.fillStyle = "#0e1017"
-  ctx.fillRect(0, 0, 1024, 640)
+  // Deep macOS wallpaper backdrop
+  const bg = ctx.createLinearGradient(0, 0, 1536, 960)
+  bg.addColorStop(0, "#0b0e17")
+  bg.addColorStop(0.5, "#101628")
+  bg.addColorStop(1, "#0b0d14")
+  ctx.fillStyle = bg
+  ctx.fillRect(0, 0, 1536, 960)
 
-  ctx.fillStyle = "#141722"
-  ctx.fillRect(0, 0, 1024, 44)
+  // Subtle ambient wallpaper glow behind window
+  const glow = ctx.createRadialGradient(1120, 260, 40, 1120, 260, 520)
+  glow.addColorStop(0, "rgba(103, 150, 245, 0.22)")
+  glow.addColorStop(1, "rgba(103, 150, 245, 0)")
+  ctx.fillStyle = glow
+  ctx.fillRect(0, 0, 1536, 960)
+
+  // macOS Top Menu Bar
+  ctx.fillStyle = "rgba(14, 16, 24, 0.88)"
+  ctx.fillRect(0, 0, 1536, 38)
+  ctx.fillStyle = "rgba(242, 241, 237, 0.82)"
+  ctx.font = "600 17px -apple-system, BlinkMacSystemFont, sans-serif"
+  ctx.fillText("Cursor   File   Edit   Selection   View   Go   Run   Terminal", 26, 25)
+  ctx.fillStyle = "rgba(242, 241, 237, 0.72)"
+  ctx.fillText("100%   Wi-Fi   Fri 09:41", 1312, 25)
+
+  // Authentic MacBook Pro Top-Center Camera Notch
+  ctx.fillStyle = "#060608"
+  ctx.beginPath()
+  ctx.roundRect(654, 0, 228, 42, [0, 0, 14, 14])
+  ctx.fill()
+  ctx.fillStyle = "#182235"
+  ctx.beginPath()
+  ctx.arc(768, 20, 6.5, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = "#3a6bb8"
+  ctx.beginPath()
+  ctx.arc(768, 20, 2.6, 0, Math.PI * 2)
+  ctx.fill()
+
+  // Main IDE Window Frame
+  ctx.fillStyle = "#0d1018"
+  ctx.beginPath()
+  ctx.roundRect(38, 54, 1460, 822, 18)
+  ctx.fill()
+  ctx.strokeStyle = "rgba(255,255,255,0.12)"
+  ctx.lineWidth = 2
+  ctx.stroke()
+
+  // IDE Titlebar
+  ctx.fillStyle = "#131723"
+  ctx.beginPath()
+  ctx.roundRect(38, 54, 1460, 48, [18, 18, 0, 0])
+  ctx.fill()
   ctx.fillStyle = "rgba(255,255,255,0.08)"
-  ctx.fillRect(0, 44, 1024, 2)
+  ctx.fillRect(38, 102, 1460, 1.5)
 
-  const dots = ["#ef6b73", "#e5c07b", "#6cc686"]
-  dots.forEach((c, i) => {
-    ctx.fillStyle = c
+  // macOS Traffic Light Buttons
+  const lights = ["#ff5f57", "#febc2e", "#28c840"]
+  lights.forEach((color, idx) => {
+    ctx.fillStyle = color
     ctx.beginPath()
-    ctx.arc(26 + i * 20, 22, 5.5, 0, Math.PI * 2)
+    ctx.arc(68 + idx * 24, 78, 7, 0, Math.PI * 2)
     ctx.fill()
   })
 
-  ctx.fillStyle = "#1c2030"
+  // Open Tabs
+  ctx.fillStyle = "#1b2133"
   ctx.beginPath()
-  ctx.roundRect(108, 8, 220, 36, [8, 8, 0, 0])
+  ctx.roundRect(272, 62, 268, 40, [10, 10, 0, 0])
   ctx.fill()
   ctx.fillStyle = "#93c5fd"
-  ctx.font = "600 16px monospace"
-  ctx.fillText("portfolio.service.ts", 130, 31)
+  ctx.font = "600 18px monospace"
+  ctx.fillText("TS  system.service.ts", 294, 88)
 
-  ctx.fillStyle = "#11131c"
-  ctx.fillRect(0, 46, 200, 594)
-  ctx.fillStyle = "rgba(255,255,255,0.06)"
-  ctx.fillRect(200, 46, 2, 594)
+  ctx.fillStyle = "rgba(242, 241, 237, 0.45)"
+  ctx.fillText("TS  it-audit.guard.ts", 568, 88)
 
-  const files = [
-    "src/",
-    "  app/",
-    "  components/",
-    "  api/audit.ts",
-    "  api/iot.ts",
-    "  lib/prisma.ts",
-    "  next.config.ts",
+  // Left File Explorer Sidebar
+  ctx.fillStyle = "#10131d"
+  ctx.fillRect(38, 104, 234, 772)
+  ctx.fillStyle = "rgba(255,255,255,0.07)"
+  ctx.fillRect(272, 104, 1.5, 772)
+
+  ctx.font = "600 14px sans-serif"
+  ctx.fillStyle = "rgba(242,241,237,0.4)"
+  ctx.fillText("EXPLORER", 58, 136)
+
+  const tree = [
+    "▾ portfolio-v2",
+    "  ▾ src",
+    "    ▸ app",
+    "    ▾ core",
+    "      system.service.ts",
+    "      it-audit.guard.ts",
+    "      iot-bridge.ts",
+    "    ▸ components",
+    "  package.json",
+    "  tsconfig.json",
   ]
-  ctx.font = "500 15px monospace"
-  files.forEach((f, idx) => {
-    if (idx === 3) {
-      ctx.fillStyle = "rgba(103, 150, 245, 0.18)"
-      ctx.fillRect(10, 74 + idx * 34 - 20, 180, 28)
+  ctx.font = "500 16px monospace"
+  tree.forEach((item, idx) => {
+    const y = 172 + idx * 34
+    if (idx === 4) {
+      ctx.fillStyle = "rgba(103, 150, 245, 0.2)"
+      ctx.fillRect(46, y - 22, 218, 30)
       ctx.fillStyle = "#93c5fd"
     } else {
-      ctx.fillStyle = "rgba(242, 241, 237, 0.45)"
+      ctx.fillStyle = "rgba(242,241,237,0.58)"
     }
-    ctx.fillText(f, 20, 74 + idx * 34)
+    ctx.fillText(item, 54, y)
   })
 
-  const lines: Array<Array<{ text: string; color: string }>> = [
+  // Crisp Syntax-Highlighted TypeScript Code
+  const codeLines: Array<Array<{ text: string; color: string }>> = [
     [
       { text: "import", color: "#c084fc" },
-      { text: " { Injectable } ", color: "#f2f1ed" },
+      { text: " { Injectable, Logger } ", color: "#f2f1ed" },
       { text: "from", color: "#c084fc" },
       { text: " '@nestjs/common'", color: "#7dd3fc" },
     ],
     [
       { text: "import", color: "#c084fc" },
-      { text: " { verifyControls } ", color: "#f2f1ed" },
+      { text: " { verifyITGCControls } ", color: "#f2f1ed" },
       { text: "from", color: "#c084fc" },
-      { text: " './it-audit'", color: "#7dd3fc" },
+      { text: " './it-audit.guard'", color: "#7dd3fc" },
     ],
     [],
     [{ text: "@Injectable()", color: "#6796f5" }],
     [
       { text: "export class ", color: "#c084fc" },
-      { text: "SystemCore", color: "#fde68a" },
+      { text: "PortfolioCoreService", color: "#fde68a" },
       { text: " {", color: "#f2f1ed" },
     ],
     [
+      { text: "  private readonly ", color: "#c084fc" },
+      { text: "logger", color: "#93c5fd" },
+      { text: " = ", color: "#f2f1ed" },
+      { text: "new ", color: "#c084fc" },
+      { text: "Logger", color: "#fde68a" },
+      { text: "('NHBT')", color: "#6ee7b7" },
+    ],
+    [],
+    [
       { text: "  async ", color: "#c084fc" },
-      { text: "deployStack", color: "#93c5fd" },
-      { text: "(env: 'prod') {", color: "#f2f1ed" },
+      { text: "bootstrapWorkspace", color: "#93c5fd" },
+      { text: "(env: 'production') {", color: "#f2f1ed" },
     ],
     [
       { text: "    const ", color: "#c084fc" },
-      { text: "audit", color: "#f2f1ed" },
-      { text: " = await ", color: "#c084fc" },
-      { text: "verifyControls", color: "#93c5fd" },
+      { text: "controls", color: "#f2f1ed" },
+      { text: " = ", color: "#f2f1ed" },
+      { text: "await ", color: "#c084fc" },
+      { text: "verifyITGCControls", color: "#93c5fd" },
       { text: "(env)", color: "#f2f1ed" },
     ],
     [
       { text: "    const ", color: "#c084fc" },
-      { text: "edge", color: "#f2f1ed" },
-      { text: "  = await ", color: "#c084fc" },
-      { text: "syncIoTNodes", color: "#93c5fd" },
+      { text: "telemetry", color: "#f2f1ed" },
+      { text: " = ", color: "#f2f1ed" },
+      { text: "await ", color: "#c084fc" },
+      { text: "this.syncEdgeDevices", color: "#93c5fd" },
       { text: "()", color: "#f2f1ed" },
     ],
     [
       { text: "    return ", color: "#c084fc" },
       { text: "{ status: ", color: "#f2f1ed" },
       { text: "'READY'", color: "#6ee7b7" },
-      { text: ", audit, edge }", color: "#f2f1ed" },
+      { text: ", controls, telemetry }", color: "#f2f1ed" },
     ],
     [{ text: "  }", color: "#f2f1ed" }],
     [{ text: "}", color: "#f2f1ed" }],
   ]
 
-  ctx.font = "500 19px monospace"
-  lines.forEach((tokens, row) => {
-    const y = 96 + row * 34
+  ctx.font = "500 22px monospace"
+  codeLines.forEach((tokens, i) => {
+    const y = 152 + i * 38
     ctx.fillStyle = "rgba(242,241,237,0.22)"
-    ctx.fillText(String(row + 1).padStart(2, " "), 222, y)
-
-    let x = 266
-    tokens.forEach((tk) => {
-      ctx.fillStyle = tk.color
-      ctx.fillText(tk.text, x, y)
-      x += ctx.measureText(tk.text).width
+    ctx.fillText(String(i + 1).padStart(2, " "), 296, y)
+    let x = 350
+    tokens.forEach((t) => {
+      ctx.fillStyle = t.color
+      ctx.fillText(t.text, x, y)
+      x += ctx.measureText(t.text).width
     })
   })
 
-  ctx.fillStyle = "#0b0d13"
-  ctx.fillRect(202, 476, 822, 164)
+  // Integrated Terminal Pane
+  ctx.fillStyle = "#090b11"
+  ctx.fillRect(274, 672, 1224, 204)
   ctx.fillStyle = "rgba(255,255,255,0.08)"
-  ctx.fillRect(202, 476, 822, 2)
+  ctx.fillRect(274, 672, 1224, 1.5)
 
-  ctx.font = "500 16px monospace"
+  ctx.font = "600 15px monospace"
   ctx.fillStyle = "#9b9aa3"
-  ctx.fillText("TERMINAL", 226, 508)
+  ctx.fillText("TERMINAL   PROBLEMS   OUTPUT   PORTS", 302, 706)
+  ctx.font = "500 20px monospace"
   ctx.fillStyle = "#6796f5"
-  ctx.fillText("❯ next build && jest --coverage", 226, 544)
-  ctx.fillStyle = buildOk ? "#6ee7b7" : "#93c5fd"
+  ctx.fillText("❯ npm run build && npx tsc --noEmit", 302, 750)
+  ctx.fillStyle = buildSuccess ? "#34d399" : "#93c5fd"
   ctx.fillText(
-    buildOk
-      ? "✓ Compiled in 1.4s · 42/42 tests passed · Audit green"
-      : "✓ Ready on localhost:3000 · API & IoT bridge active",
-    226,
-    580,
+    buildSuccess
+      ? "✓ Compiled in 1.4s · 0 errors · All ITGC & API checks passed"
+      : "▲ Next.js 16.2 · Ready on http://localhost:3000",
+    302,
+    792,
   )
+  ctx.fillStyle = "rgba(242,241,237,0.45)"
+  ctx.fillText("  Edge IoT Bridge connected · 60 FPS WebGL active", 302, 832)
 
-  const tex = new THREE.CanvasTexture(canvas)
-  tex.colorSpace = THREE.SRGBColorSpace
-  tex.anisotropy = 4
-  return tex
+  // Bottom macOS Floating Glass Dock inside Screen
+  ctx.fillStyle = "rgba(28, 32, 46, 0.72)"
+  ctx.beginPath()
+  ctx.roundRect(512, 892, 512, 54, 16)
+  ctx.fill()
+  ctx.strokeStyle = "rgba(255,255,255,0.14)"
+  ctx.lineWidth = 1.5
+  ctx.stroke()
+
+  const dockColors = ["#6796f5", "#34d399", "#f59e0b", "#a78bfa", "#38bdf8", "#fb7185", "#e2e8f0"]
+  dockColors.forEach((col, i) => {
+    ctx.fillStyle = col
+    ctx.beginPath()
+    ctx.roundRect(548 + i * 64, 902, 34, 34, 9)
+    ctx.fill()
+  })
+
+  return applySharpness(new THREE.CanvasTexture(canvas), THREE, true, 8)
 }
 
-export function createSheetMusicTexture(THREE: typeof import("three")) {
-  const canvas = document.createElement("canvas")
-  canvas.width = 512
-  canvas.height = 320
-  const ctx = canvas.getContext("2d")!
-
-  ctx.fillStyle = "#f4efe4"
-  ctx.fillRect(0, 0, 512, 320)
-
-  const fold = ctx.createLinearGradient(240, 0, 272, 0)
-  fold.addColorStop(0, "rgba(0,0,0,0)")
-  fold.addColorStop(0.5, "rgba(20,16,12,0.22)")
-  fold.addColorStop(1, "rgba(0,0,0,0)")
-  ctx.fillStyle = fold
-  ctx.fillRect(240, 0, 32, 320)
-
-  const drawPage = (offsetX: number) => {
-    for (let s = 0; s < 4; s++) {
-      const sy = 52 + s * 64
-      ctx.strokeStyle = "rgba(30, 28, 34, 0.45)"
-      ctx.lineWidth = 1.4
-      for (let line = 0; line < 5; line++) {
-        ctx.beginPath()
-        ctx.moveTo(offsetX + 20, sy + line * 7)
-        ctx.lineTo(offsetX + 224, sy + line * 7)
-        ctx.stroke()
-      }
-      ctx.fillStyle = "#1c1a24"
-      for (let n = 0; n < 7; n++) {
-        const nx = offsetX + 38 + n * 26
-        const ny = sy + ((n * 3 + s * 2) % 5) * 7
-        ctx.beginPath()
-        ctx.ellipse(nx, ny, 4.5, 3.2, -0.35, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.fillRect(nx + 3.5, ny - 20, 1.4, 20)
-      }
-    }
-  }
-  drawPage(8)
-  drawPage(264)
-
-  const tex = new THREE.CanvasTexture(canvas)
-  tex.colorSpace = THREE.SRGBColorSpace
-  tex.anisotropy = 4
-  return tex
-}
-
-export function createWoodGrainTexture(
-  THREE: typeof import("three"),
-  variant: "violin" | "spruce" | "bamboo" = "violin",
-) {
-  const canvas = document.createElement("canvas")
-  canvas.width = 512
-  canvas.height = 512
-  const ctx = canvas.getContext("2d")!
-
-  const grad = ctx.createLinearGradient(0, 0, 512, 512)
-  if (variant === "spruce") {
-    grad.addColorStop(0, "#d7a568")
-    grad.addColorStop(0.5, "#e4b77d")
-    grad.addColorStop(1, "#bd894d")
-  } else if (variant === "bamboo") {
-    grad.addColorStop(0, "#cfa25f")
-    grad.addColorStop(0.5, "#e2bc7b")
-    grad.addColorStop(1, "#b68846")
-  } else {
-    grad.addColorStop(0, "#7c3214")
-    grad.addColorStop(0.45, "#a4471b")
-    grad.addColorStop(0.75, "#873615")
-    grad.addColorStop(1, "#5c200b")
-  }
-  ctx.fillStyle = grad
-  ctx.fillRect(0, 0, 512, 512)
-
-  for (let x = 0; x < 512; x += 3) {
-    const alpha = 0.05 + (Math.sin(x * 0.45) * 0.5 + 0.5) * 0.07
-    ctx.fillStyle =
-      variant === "violin"
-        ? `rgba(38, 12, 4, ${alpha})`
-        : `rgba(82, 50, 18, ${alpha * 0.9})`
-    ctx.fillRect(x, 0, 1.5, 512)
-  }
-
-  const tex = new THREE.CanvasTexture(canvas)
-  tex.colorSpace = THREE.SRGBColorSpace
-  tex.wrapS = THREE.RepeatWrapping
-  tex.wrapT = THREE.RepeatWrapping
-  return tex
-}
-
+// High-res IT Audit Holographic Control Matrix Card
 export function createAuditCardTexture(
   THREE: typeof import("three"),
   title: string,
   rows: Array<{ label: string; status: string }>,
 ) {
   const canvas = document.createElement("canvas")
-  canvas.width = 512
-  canvas.height = 320
+  canvas.width = 640
+  canvas.height = 400
   const ctx = canvas.getContext("2d")!
 
-  ctx.fillStyle = "rgba(18, 20, 29, 0.94)"
+  ctx.fillStyle = "rgba(15, 18, 27, 0.94)"
   ctx.beginPath()
-  ctx.roundRect(12, 12, 488, 296, 24)
+  ctx.roundRect(14, 14, 612, 372, 26)
   ctx.fill()
 
-  ctx.strokeStyle = "rgba(103, 150, 245, 0.55)"
-  ctx.lineWidth = 3
+  ctx.strokeStyle = "rgba(103, 150, 245, 0.62)"
+  ctx.lineWidth = 3.5
   ctx.beginPath()
-  ctx.roundRect(12, 12, 488, 296, 24)
+  ctx.roundRect(14, 14, 612, 372, 26)
   ctx.stroke()
 
   ctx.fillStyle = "#93c5fd"
-  ctx.font = "600 24px monospace"
-  ctx.fillText(title, 40, 64)
+  ctx.font = "700 28px monospace"
+  ctx.fillText(title, 48, 76)
 
   ctx.fillStyle = "rgba(255,255,255,0.12)"
-  ctx.fillRect(40, 84, 432, 2)
+  ctx.fillRect(48, 100, 544, 2)
 
   rows.forEach((r, idx) => {
-    const y = 136 + idx * 58
-    ctx.fillStyle = "rgba(242, 241, 237, 0.88)"
-    ctx.font = "500 21px sans-serif"
-    ctx.fillText(r.label, 40, y)
+    const y = 166 + idx * 74
+    ctx.fillStyle = "rgba(242, 241, 237, 0.92)"
+    ctx.font = "500 25px sans-serif"
+    ctx.fillText(r.label, 48, y)
 
-    ctx.fillStyle = "rgba(103, 150, 245, 0.18)"
+    ctx.fillStyle = "rgba(52, 211, 153, 0.16)"
     ctx.beginPath()
-    ctx.roundRect(354, y - 26, 118, 36, 10)
+    ctx.roundRect(450, y - 32, 142, 44, 12)
     ctx.fill()
 
     ctx.fillStyle = "#6ee7b7"
-    ctx.font = "600 18px monospace"
-    ctx.fillText(r.status, 372, y - 2)
+    ctx.font = "700 22px monospace"
+    ctx.fillText(r.status, 470, y - 3)
   })
 
-  const tex = new THREE.CanvasTexture(canvas)
-  tex.colorSpace = THREE.SRGBColorSpace
-  tex.anisotropy = 4
-  return tex
+  return applySharpness(new THREE.CanvasTexture(canvas), THREE, true, 8)
 }

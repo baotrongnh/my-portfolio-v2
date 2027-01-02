@@ -103,7 +103,11 @@
     "emailPlaceholder": "ban@example.com",
     "message": "Tin nhắn",
     "messagePlaceholder": "Tôi có thể giúp gì cho bạn?",
-    "submit": "Gửi tin nhắn"
+    "submit": "Gửi tin nhắn",
+    "credits": "Bản quyền 3D",
+    "creditsTitle": "Nguồn & Giấy phép mô hình 3D",
+    "creditsDescription": "Các mô hình 3D nguồn mở đã được nén tối ưu Meshopt & WebP cho web. Toàn bộ hiệu ứng âm thanh tương tác được tổng hợp trực tiếp bằng Web Audio API.",
+    "creditsDisclaimer": "Portfolio cá nhân phi thương mại. Apple, MacBook, Sony và Alpha là nhãn hiệu thuộc quyền sở hữu của các chủ sở hữu tương ứng."
   },
   "Dock": {
     "home": "Trang chủ",

@@ -2,9 +2,18 @@
 
 import { useRef, useState } from "react"
 import { motion, useInView, useReducedMotion } from "motion/react"
-import { Facebook, Github, Mail, MapPin, Phone, Send } from "lucide-react"
+import { ExternalLink, Facebook, Github, Info, Mail, MapPin, Phone, Send } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import { ASSET_CREDITS } from "@/lib/credits"
 
 const EASE_UI = [0.16, 1, 0.3, 1] as const
 
@@ -90,7 +99,7 @@ export default function ContactSection() {
               </div>
             </div>
 
-            <div className="mt-4 flex items-center gap-2.5 sm:mt-5">
+            <div className="mt-4 flex flex-wrap items-center gap-2.5 sm:mt-5">
               <a
                 href="https://github.com/baotrongnh"
                 target="_blank"
@@ -111,6 +120,69 @@ export default function ContactSection() {
                 <Facebook className="h-4 w-4" strokeWidth={1.75} />
                 <span>Facebook</span>
               </a>
+
+              <Dialog>
+                <DialogTrigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-white/20 hover:bg-white/[0.04] hover:text-foreground"
+                  >
+                    <Info className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    <span>{t("credits")}</span>
+                  </button>
+                </DialogTrigger>
+                <DialogContent className="max-w-lg border-white/12 bg-[#141418] text-foreground">
+                  <DialogHeader>
+                    <DialogTitle className="text-base font-semibold">
+                      {t("creditsTitle")}
+                    </DialogTitle>
+                    <DialogDescription className="text-xs leading-relaxed text-muted-foreground">
+                      {t("creditsDescription")}
+                    </DialogDescription>
+                  </DialogHeader>
+
+                  <div className="panel-scroll max-h-[55vh] space-y-2 overflow-y-auto pr-1">
+                    {ASSET_CREDITS.map((item) => (
+                      <div
+                        key={item.id}
+                        className="rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <a
+                            href={item.sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-foreground transition-colors hover:text-accent"
+                          >
+                            <span>{item.modelName}</span>
+                            <ExternalLink className="h-3 w-3 shrink-0 opacity-65" />
+                          </a>
+                          <a
+                            href={item.licenseUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="shrink-0 rounded-full border border-accent/35 bg-accent/10 px-2 py-0.5 font-mono text-[10px] font-medium text-accent transition-colors hover:bg-accent/20"
+                          >
+                            {item.license}
+                          </a>
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                          {item.author}
+                        </p>
+                        {item.note && (
+                          <p className="mt-0.5 text-[10px] text-muted-foreground/75">
+                            {item.note}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  <p className="border-t border-white/[0.08] pt-2.5 text-[11px] leading-relaxed text-muted-foreground/80">
+                    {t("creditsDisclaimer")}
+                  </p>
+                </DialogContent>
+              </Dialog>
             </div>
           </div>
 
