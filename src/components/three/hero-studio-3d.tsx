@@ -14,6 +14,7 @@ import {
   playCameraShutter,
   playInstrumentTrack,
   playSoftPulseTone,
+  preloadInstrumentTrack,
   sampleInstrumentAudioLevels,
   stopInstrumentTrack,
   type InstrumentModelId,
@@ -136,7 +137,8 @@ export function HeroStudio3D({
     setPlayingInstrument(null)
   }, [mode])
 
-  // Stop instrument playback (resuming BGM) whenever user switches to another model
+  // Stop instrument playback (resuming BGM) whenever user switches to another model,
+  // and pre-buffer + auto-trim the newly viewed musical instrument for instant click start.
   useEffect(() => {
     engineRef.current.activeModel = activeModel
     stopInstrumentTrack(true)
@@ -144,6 +146,9 @@ export function HeroStudio3D({
     setPlayingInstrument(null)
     setFeedbackBadge(null)
     engineRef.current.requestModel?.(activeModel)
+    if (isInstrumentModel(activeModel)) {
+      preloadInstrumentTrack(activeModel)
+    }
   }, [activeModel])
 
   useEffect(() => {
@@ -430,6 +435,7 @@ export function HeroStudio3D({
           if (shownModel) {
             const prev = loadedModels.get(shownModel)
             if (prev) prev.group.visible = false
+            shownModel = null
           }
           setModelLoading(true)
 
@@ -502,7 +508,11 @@ export function HeroStudio3D({
           setIsDragging(false)
           renderer.domElement.releasePointerCapture?.(e.pointerId)
 
-          if (pointerMoved < 8 && shownModel) {
+          if (
+            pointerMoved < 8 &&
+            shownModel &&
+            shownModel === engineRef.current.activeModel
+          ) {
             updatePointerNdc(e.clientX, e.clientY)
             const current = loadedModels.get(shownModel)
             if (current) {
@@ -798,7 +808,12 @@ export function HeroStudio3D({
             {hasMultipleModels && (
               <button
                 type="button"
-                onClick={nextModel}
+                onClick={() => {
+                  stopInstrumentTrack(true)
+                  engineRef.current.pulse.playingInstrument = null
+                  setPlayingInstrument(null)
+                  nextModel()
+                }}
                 aria-label={isVi ? "Chuyển sang mô hình tiếp theo" : "Next 3D model"}
                 title={isVi ? "Mô hình tiếp theo" : "Next model"}
                 className="flex h-7 w-7 items-center justify-center rounded-full border border-accent/35 bg-[#141418]/88 text-accent backdrop-blur-md transition-colors hover:border-accent/65 hover:bg-accent/15 sm:h-8 sm:w-8"
