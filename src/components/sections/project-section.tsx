@@ -454,10 +454,10 @@ export default function ProjectSection() {
                 initial="enter"
                 animate="center"
                 exit="exit"
-                className="flex h-full min-h-0 flex-col lg:grid lg:grid-cols-12"
+                className="flex h-full min-h-0 flex-col md:grid md:grid-cols-12"
               >
-                {/* Left Visual Stage (Desktop 7 cols / Mobile & Tablet Top) */}
-                <div className="flex shrink-0 items-center justify-center border-b border-white/[0.08] bg-[#101014] p-2 sm:p-4 lg:col-span-7 lg:border-b-0 lg:border-r lg:p-6">
+                {/* Left Visual Stage (Desktop/Tablet Left / Mobile Top) */}
+                <div className="flex shrink-0 items-center justify-center border-b border-white/[0.08] bg-[#101014] p-2 sm:p-4 md:col-span-6 md:border-b-0 md:border-r lg:col-span-7 lg:p-6">
                   <BrowserPreviewFrame
                     project={activeProject}
                     onOpenPreview={() =>
@@ -468,8 +468,8 @@ export default function ProjectSection() {
                   />
                 </div>
 
-                {/* Right Editorial Dossier (Desktop 5 cols / Mobile & Tablet Bottom) */}
-                <div className="flex min-h-0 flex-1 flex-col lg:col-span-5">
+                {/* Right Editorial Dossier (Desktop/Tablet Right / Mobile Bottom) */}
+                <div className="flex min-h-0 flex-1 flex-col md:col-span-6 lg:col-span-5">
                   <div className="panel-scroll min-h-0 flex-1 overflow-y-auto px-3.5 py-2.5 sm:px-6 sm:py-5 lg:px-7 lg:py-6">
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="min-w-0 truncate text-xs font-medium text-accent sm:text-[13px]">
