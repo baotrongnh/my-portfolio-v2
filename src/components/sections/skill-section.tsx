@@ -209,20 +209,71 @@ export default function SkillSection() {
           transition={{ duration: 0.45, ease: EASE_UI }}
           className="relative flex h-full max-h-[660px] min-h-0 w-full flex-col md:max-h-[760px] lg:max-h-[615px]"
         >
-          {/* Section Header */}
-          <div className="mb-3 flex shrink-0 flex-col justify-between gap-1 md:mb-4 md:flex-row md:items-end lg:mb-5">
-            <div>
+          {/* Section Header — Desktop Skill->Project bar docks right here so it NEVER collides with the bottom Dock */}
+          <div className="mb-3 flex shrink-0 flex-col justify-between gap-2 md:mb-4 md:flex-row md:items-end lg:mb-5">
+            <div className="min-w-0">
               <h2 className="text-xl font-semibold tracking-[-0.025em] leading-[1.12] text-foreground sm:text-2xl md:text-3xl lg:text-[2.25rem]">
                 {content.title} {content.titleHighlight}
               </h2>
-              <p className="mt-1 line-clamp-2 max-w-[60ch] text-xs leading-[1.45] text-muted-foreground sm:text-sm lg:mt-1.5 lg:text-[15px]">
+              <p className="mt-1 line-clamp-2 max-w-[54ch] text-xs leading-[1.45] text-muted-foreground sm:text-sm lg:mt-1.5 lg:text-[15px]">
                 {content.description}
               </p>
             </div>
 
-            <p className="hidden shrink-0 text-xs text-muted-foreground tabular-nums md:block lg:text-[13px]">
-              {summaryLabel}
-            </p>
+            <div className="hidden shrink-0 items-center justify-end md:flex">
+              <AnimatePresence mode="wait" initial={false}>
+                {selectedSkill && selectedProjects.length > 0 ? (
+                  <motion.div
+                    key={`desktop-skill-links-${selectedSkill}`}
+                    initial={
+                      prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.98 }
+                    }
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={
+                      prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }
+                    }
+                    transition={{ duration: 0.18, ease: EASE_UI }}
+                    className="flex max-w-[520px] flex-wrap items-center justify-end gap-1.5 rounded-xl border border-accent/45 bg-[#15151c]/95 px-3 py-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.45)] backdrop-blur-md"
+                  >
+                    <span className="text-xs font-semibold text-accent">
+                      {selectedSkill}
+                    </span>
+                    <span className="text-xs text-muted-foreground">·</span>
+                    {selectedProjects.map((project) => (
+                      <button
+                        key={`skill-jump-desktop-${project.key}`}
+                        type="button"
+                        onClick={() => handleJumpToProject(project.key)}
+                        aria-label={`${t("jumpHint")}: ${project.title}`}
+                        className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:border-accent/65 hover:bg-accent/15 hover:text-foreground"
+                      >
+                        <span>{project.title}</span>
+                        <ArrowUpRight className="h-3 w-3 text-accent" strokeWidth={2} />
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSkill(null)}
+                      aria-label={t("clearFilter")}
+                      className="ml-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
+                    >
+                      <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    </button>
+                  </motion.div>
+                ) : (
+                  <motion.p
+                    key="desktop-skill-summary"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.15 }}
+                    className="text-xs text-muted-foreground tabular-nums lg:text-[13px]"
+                  >
+                    {summaryLabel}
+                  </motion.p>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
 
           {/* Mobile Layout (< 768px): 3 Balanced Domain Tabs + Full-Height Divided Surface */}
@@ -344,6 +395,46 @@ export default function SkillSection() {
                 </motion.div>
               </AnimatePresence>
 
+              {/* Mobile Skill->Project inline strip cleanly docked right above card footer (zero Dock overlap) */}
+              <AnimatePresence initial={false}>
+                {selectedSkill && selectedProjects.length > 0 && (
+                  <motion.div
+                    key={`mobile-skill-links-${selectedSkill}`}
+                    initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                    transition={{ duration: 0.18, ease: EASE_UI }}
+                    className="flex shrink-0 items-center justify-between gap-2 border-t border-accent/35 bg-accent/[0.08] px-3.5 py-2"
+                  >
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] font-semibold text-accent">
+                        {selectedSkill}:
+                      </span>
+                      {selectedProjects.map((project) => (
+                        <button
+                          key={`skill-jump-mobile-${project.key}`}
+                          type="button"
+                          onClick={() => handleJumpToProject(project.key)}
+                          aria-label={`${t("jumpHint")}: ${project.title}`}
+                          className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-[#15151c]/90 px-2 py-0.5 text-[11px] font-medium text-foreground transition-colors hover:border-accent/65 hover:bg-accent/15"
+                        >
+                          <span>{project.title}</span>
+                          <ArrowUpRight className="h-3 w-3 text-accent" strokeWidth={2} />
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSkill(null)}
+                      aria-label={t("clearFilter")}
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-white/10 hover:text-foreground"
+                    >
+                      <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
               <div className="flex shrink-0 items-center justify-between border-t border-white/[0.08] bg-white/[0.015] px-4 py-2.5 text-[11px] text-muted-foreground">
                 <span className="tabular-nums">{summaryLabel}</span>
                 <button
@@ -421,54 +512,6 @@ export default function SkillSection() {
               )
             })}
           </div>
-
-          {/* Floating Interactive Skill -> Matching Projects Dock (zero layout shift!) */}
-          <AnimatePresence>
-            {selectedSkill && selectedProjects.length > 0 && (
-              <motion.div
-                key={`skill-links-${selectedSkill}`}
-                initial={
-                  prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }
-                }
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={
-                  prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98 }
-                }
-                transition={{ duration: 0.2, ease: EASE_UI }}
-                className="absolute inset-x-0 bottom-2 z-20 mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/40 bg-[#15151c]/96 px-3.5 py-2 shadow-[0_14px_40px_rgba(0,0,0,0.6)] backdrop-blur-xl sm:px-4 md:-bottom-12"
-              >
-                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 sm:gap-2">
-                  <span className="text-xs font-semibold text-accent">
-                    {selectedSkill}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    · {t("usedIn", { count: selectedProjects.length })}:
-                  </span>
-                  {selectedProjects.map((project) => (
-                    <button
-                      key={`skill-jump-${project.key}`}
-                      type="button"
-                      onClick={() => handleJumpToProject(project.key)}
-                      aria-label={`${t("jumpHint")}: ${project.title}`}
-                      className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:border-accent/65 hover:bg-accent/15 hover:text-foreground"
-                    >
-                      <span>{project.title}</span>
-                      <ArrowUpRight className="h-3 w-3 text-accent" strokeWidth={2} />
-                    </button>
-                  ))}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedSkill(null)}
-                  aria-label={t("clearFilter")}
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
-                >
-                  <X className="h-3.5 w-3.5" strokeWidth={1.75} />
-                </button>
-              </motion.div>
-            )}
-          </AnimatePresence>
         </motion.div>
       </div>
     </section>

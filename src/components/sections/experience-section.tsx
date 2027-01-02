@@ -78,6 +78,7 @@ export default function ExperienceSection() {
   const sectionRef = useRef<HTMLDivElement>(null)
   const desktopItemRefs = useRef<Array<HTMLButtonElement | null>>([])
   const compactItemRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null)
 
   const isInView = useInView(sectionRef, { once: true, amount: 0.2 })
 
@@ -94,6 +95,23 @@ export default function ExperienceSection() {
     if (nextIndex < 0 || nextIndex >= experiences.length || nextIndex === safeIndex) return
     setDirection(nextIndex > safeIndex ? 1 : -1)
     setActiveIndex(nextIndex)
+  }
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length !== 1) return
+    swipeStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }
+  }
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    const start = swipeStartRef.current
+    swipeStartRef.current = null
+    if (!start || e.changedTouches.length !== 1) return
+    const dx = e.changedTouches[0].clientX - start.x
+    const dy = e.changedTouches[0].clientY - start.y
+    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+      if (dx < 0) selectStep(safeIndex + 1)
+      else selectStep(safeIndex - 1)
+    }
   }
 
   useEffect(() => {
@@ -363,8 +381,12 @@ export default function ExperienceSection() {
               </div>
             </div>
 
-            {/* Detail Panel — Primary Focal Point (8 cols on desktop, full remaining height on mobile/tablet) */}
-            <div className="studio-surface flex min-h-0 flex-1 flex-col overflow-hidden lg:col-span-8">
+            {/* Detail Panel — Primary Focal Point (8 cols on desktop, full remaining height on mobile/tablet; swipeable on touch) */}
+            <div
+              onTouchStart={handleTouchStart}
+              onTouchEnd={handleTouchEnd}
+              className="studio-surface flex min-h-0 flex-1 flex-col overflow-hidden lg:col-span-8"
+            >
               <AnimatePresence mode="wait" initial={false} custom={direction}>
                 <motion.article
                   key={activeExperience.id}
