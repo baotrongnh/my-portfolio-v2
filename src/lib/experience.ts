@@ -1,9 +1,9 @@
 import experienceData from "@/data/experience.json"
 
-export type LocalizedText = string | Record<string, string | undefined>
-export type LocalizedList = string[] | Record<string, string[] | undefined>
+type LocalizedText = string | Record<string, string | undefined>
+type LocalizedList = string[] | Record<string, string[] | undefined>
 
-export interface ExperienceJsonItem {
+interface ExperienceJsonItem {
   id?: string
   company: string
   logo?: string

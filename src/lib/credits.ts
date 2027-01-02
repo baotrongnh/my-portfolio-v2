@@ -1,4 +1,4 @@
-export interface AssetCredit {
+interface AssetCredit {
   id: string
   modelName: string
   author: string

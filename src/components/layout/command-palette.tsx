@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import {
   BriefcaseBusiness,
@@ -51,29 +51,6 @@ interface CommandItem {
 }
 
 export function CommandPalette() {
-  const { commandOpen, setCommandOpen } = useModalState()
-
-  // Global Cmd+K / Ctrl+K toggle (tiny listener only — heavy palette UI mounts strictly when open)
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        if (document.documentElement.getAttribute("data-splash-active") === "true") {
-          return
-        }
-        e.preventDefault()
-        setCommandOpen(!commandOpen)
-      }
-    }
-    window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
-  }, [commandOpen, setCommandOpen])
-
-  if (!commandOpen) return null
-
-  return <CommandPaletteDialog />
-}
-
-function CommandPaletteDialog() {
   const locale = useLocale()
   const router = useRouter()
   const t = useTranslations("CommandPalette")

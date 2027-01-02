@@ -500,10 +500,9 @@ export function HeroStudio3D({
         return
       }
       prefetchHeroModel(nextInMode)
-      // Also gently warm tiny sony.glb + pre-decode gallery photos on idle so Photo mode is instant!
+      // Gently warm only the tiny sony.glb (506KB) on idle; defer full-res gallery photo decoding until Photo mode hover/entry
       if (activeModel === "laptop") {
         prefetchHeroModel("camera")
-        warmPhotoGallery()
       }
     }
 

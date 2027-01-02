@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useEffect, useLayoutEffect, useRef } from "react"
-import { SECTION_IDS, type SectionId, useActiveSection } from "@/components/providers/active-section-provider"
+import { SECTION_IDS, type SectionId, useSectionActions } from "@/components/providers/active-section-provider"
 
 interface ScrollContainerProps {
   children: React.ReactNode
@@ -9,7 +9,7 @@ interface ScrollContainerProps {
 
 export function ScrollContainer({ children }: ScrollContainerProps) {
   const deckRef = useRef<HTMLElement>(null)
-  const { activeSection, setActiveSection, scrollToSection } = useActiveSection()
+  const { setActiveSection, scrollToSection } = useSectionActions()
 
   useLayoutEffect(() => {
     const deck = deckRef.current
@@ -77,7 +77,8 @@ export function ScrollContainer({ children }: ScrollContainerProps) {
       const tagName = (e.target as HTMLElement | null)?.tagName
       if (tagName === "INPUT" || tagName === "TEXTAREA" || tagName === "SELECT") return
 
-      const currentIndex = SECTION_IDS.indexOf(activeSection)
+      const currentId = (document.documentElement.dataset.activeSection ?? "hero") as SectionId
+      const currentIndex = SECTION_IDS.indexOf(currentId)
       if (currentIndex === -1) return
 
       if (e.key === "ArrowDown" || e.key === "PageDown") {
@@ -95,7 +96,7 @@ export function ScrollContainer({ children }: ScrollContainerProps) {
 
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [activeSection, scrollToSection])
+  }, [scrollToSection])
 
   return (
     <main ref={deckRef} id="top" className="snap-deck">
