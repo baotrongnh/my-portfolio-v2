@@ -19,19 +19,29 @@ The following models are licensed under [Creative Commons Attribution 4.0 Intern
 - **Modifications:** Resized textures to 1024px WebP and compressed geometry with Meshopt for web delivery.
 
 ### 3. Acoustic Guitar (`public/models/guitar.glb`)
-- **Original Model:** *"Guitar"* by **Ya (`Yarik16`)**
-- **Source:** https://sketchfab.com/3d-models/guitar-f8ccd75e8c2648ffbbc9e6208ed919c1
-- **Modifications:** Resized textures to 1024px WebP, compressed geometry with Meshopt, and rotated upright for viewport framing.
+- **Original Model:** *"Acoustic guitar"* by **pezcurrel**
+- **Source:** https://sketchfab.com/3d-models/acoustic-guitar-770b851ca34343a2825180ec23800402 (via AllenAI Objaverse)
+- **Modifications:** Simplified high-poly mesh for real-time WebGL performance, resized textures to 1024px WebP, and compressed geometry with Meshopt.
+
+### 4. Transverse Wooden Flute (`public/models/flute.glb`)
+- **Original Model:** *"Flute"* by **Dmitrijus Polonskis**
+- **Source:** https://sketchfab.com/3d-models/flute-79f54661a9e44499b16c11a52f3ae4a8 (via AllenAI Objaverse)
+- **Modifications:** Resized PBR textures to 1024px WebP and compressed geometry with Meshopt.
+
+### 5. Cremona Violin & Bow (`public/models/violin.glb` & `public/models/violin-bow.glb`)
+- **Original Violin:** *"Violin"* by **Voldepreuss**
+- **Source:** https://sketchfab.com/3d-models/violin-0162dea1b1044cd281c57af5e5fc2046 (via AllenAI Objaverse)
+- **Original Bow:** *"Violin Bow"* by **CharlotteMeehan**
+- **Source:** https://sketchfab.com/3d-models/violin-bow-af332828a42f4f8cbbe81bea3de0b00d (via AllenAI Objaverse)
+- **Modifications:** Optimized meshes with Meshopt + 1024px WebP and rigged interactive audio-synchronized bowing in Three.js.
 
 ---
 
 ## CC0 1.0 Universal (Public Domain)
 
-The following models are released into the public domain under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) via [Mint Free 3D Models](https://mint.gg/free-3d-models) and compressed with Meshopt + WebP:
+The following model is released into the public domain under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) via [Mint Free 3D Models](https://mint.gg/free-3d-models) and compressed with Meshopt + WebP:
 
 - **Enterprise Security Server Rack** (`public/models/audit.glb`) — `sci-fi-server-rack` (CC0 1.0)
-- **Bamboo Flute** (`public/models/flute.glb`) — `bamboo-flute` (CC0 1.0)
-- **Violin** (`public/models/violin.glb`) — `violin` (CC0 1.0)
 
 ---
 

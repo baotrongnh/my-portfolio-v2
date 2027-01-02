@@ -4,12 +4,21 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { ChevronRight, Pause, Play, RotateCcw } from "lucide-react"
 import { useReducedMotion } from "motion/react"
 import {
+  HERO_3D_READY_EVENT,
+  SPLASH_DRAW_COMPLETE_EVENT,
+} from "@/components/layout/splash-screen"
+import {
   MODE_ACCENT_HEX,
   useHeroMode,
   type HeroModeId,
   type HeroModelId,
 } from "@/components/providers/hero-mode-provider"
 import {
+  IDLE_CHOREOGRAPHY,
+  sampleChoreography,
+} from "@/lib/instrument-choreography"
+import {
+  getInstrumentPlaybackState,
   GLOBAL_MUTE_EVENT,
   playCameraShutter,
   playInstrumentTrack,
@@ -22,6 +31,7 @@ import {
 import { cn } from "@/lib/utils"
 import {
   createStudioModelLoader,
+  prefetchHeroModel,
   type LoadedStudioModel,
   type StudioBuildContext,
   type StudioPulseState,
@@ -124,6 +134,7 @@ export function HeroStudio3D({
       cameraShutterPulse: 0,
       playingInstrument: null,
       audioLevels: { overall: 0, bass: 0, mid: 0, treble: 0 },
+      choreography: IDLE_CHOREOGRAPHY,
     },
     triggerModelAction: null,
     requestModel: null,
@@ -237,6 +248,40 @@ export function HeroStudio3D({
     }
   }, [])
 
+  // Schedule idle predictive prefetch of the next model in the current mode so `>` clicks feel instant
+  useEffect(() => {
+    if (modeModels.length <= 1) return
+    const idx = modeModels.indexOf(activeModel)
+    const nextInMode = modeModels[(idx + 1) % modeModels.length]
+    if (!nextInMode || nextInMode === activeModel) return
+
+    let idleId: number | null = null
+    let timerId: number | null = null
+    const run = () => {
+      if (document.documentElement.getAttribute("data-splash-phase") === "drawing") {
+        return
+      }
+      prefetchHeroModel(nextInMode)
+    }
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+      cancelIdleCallback?: (id: number) => void
+    }
+    if (typeof win.requestIdleCallback === "function") {
+      idleId = win.requestIdleCallback(run, { timeout: 2800 })
+    } else {
+      timerId = window.setTimeout(run, 1400)
+    }
+
+    return () => {
+      if (idleId !== null && typeof win.cancelIdleCallback === "function") {
+        win.cancelIdleCallback(idleId)
+      }
+      if (timerId !== null) window.clearTimeout(timerId)
+    }
+  }, [activeModel, modeModels])
+
   useEffect(() => {
     const container = hostRef.current
     if (!container) return
@@ -244,20 +289,41 @@ export function HeroStudio3D({
     let disposed = false
     let cleanup: (() => void) | undefined
 
+    const yieldFrame = () =>
+      new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()))
+
+    const waitForSplashDrawComplete = () => {
+      if (document.documentElement.getAttribute("data-splash-phase") !== "drawing") {
+        return Promise.resolve()
+      }
+      return new Promise<void>((resolve) => {
+        const done = () => {
+          window.removeEventListener(SPLASH_DRAW_COMPLETE_EVENT, done)
+          window.clearTimeout(safetyTimer)
+          resolve()
+        }
+        const safetyTimer = window.setTimeout(done, 1950)
+        window.addEventListener(SPLASH_DRAW_COMPLETE_EVENT, done, { once: true })
+      })
+    }
+
     async function initThree() {
       try {
-        await new Promise<void>((resolve) =>
-          window.requestAnimationFrame(() => resolve()),
-        )
+        // Phase 0 (runs during "hello" calligraphy draw):
+        // Pure network prefetch only — zero WebGL/PMREM main-thread work so "hello" stays locked 60/120 FPS!
+        prefetchHeroModel(engineRef.current.activeModel)
+        const modulesPromise = Promise.all([
+          import("three"),
+          import("three/examples/jsm/environments/RoomEnvironment.js"),
+          import("three/examples/jsm/loaders/GLTFLoader.js"),
+          import("three/examples/jsm/libs/meshopt_decoder.module.js"),
+        ])
+
+        await waitForSplashDrawComplete()
         if (disposed || !container) return
 
         const [THREE, { RoomEnvironment }, { GLTFLoader }, { MeshoptDecoder }] =
-          await Promise.all([
-            import("three"),
-            import("three/examples/jsm/environments/RoomEnvironment.js"),
-            import("three/examples/jsm/loaders/GLTFLoader.js"),
-            import("three/examples/jsm/libs/meshopt_decoder.module.js"),
-          ])
+          await modulesPromise
         if (disposed || !container) return
 
         const isMobileViewport = () => window.innerWidth < 768
@@ -284,6 +350,13 @@ export function HeroStudio3D({
         container.innerHTML = ""
         container.appendChild(renderer.domElement)
 
+        // Yield 1 frame between WebGL context creation and PMREM shader compilation
+        await yieldFrame()
+        if (disposed || !container) {
+          renderer.dispose()
+          return
+        }
+
         const scene = new THREE.Scene()
         const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 60)
 
@@ -308,6 +381,14 @@ export function HeroStudio3D({
         scene.environment = envRT.texture
         scene.environmentIntensity = 0.94
         envScene.dispose()
+
+        await yieldFrame()
+        if (disposed || !container) {
+          envRT.dispose()
+          pmrem.dispose()
+          renderer.dispose()
+          return
+        }
 
         const keyLight = new THREE.DirectionalLight(0xf8faff, 2.2)
         keyLight.position.set(-4.2, 6.4, 5.8)
@@ -371,6 +452,7 @@ export function HeroStudio3D({
         )
         shadowPlane.rotation.x = -Math.PI / 2
         shadowPlane.position.y = -1.35
+        shadowPlane.renderOrder = -1
         rig.add(shadowPlane)
 
         const loadedModels = new Map<HeroModelId, LoadedStudioModel>()
@@ -424,6 +506,7 @@ export function HeroStudio3D({
           renderedStatic = false
           setModelLoading(false)
           renderer.render(scene, camera)
+          window.dispatchEvent(new Event(HERO_3D_READY_EVENT))
         }
 
         const ensureModelLoaded = (id: HeroModelId) => {
@@ -644,12 +727,22 @@ export function HeroStudio3D({
           p.auditScanPulse = Math.max(0, p.auditScanPulse - dt * 0.72)
           p.cameraShutterPulse = Math.max(0, p.cameraShutterPulse - dt * 2.2)
 
-          // Sample real-time FFT audio energy while an instrument MP3 is playing
+          // Sample real-time FFT audio energy + exact currentTime musical choreography
           if (p.playingInstrument) {
             p.audioLevels = sampleInstrumentAudioLevels(p.playingInstrument)
+            const pb = getInstrumentPlaybackState(p.playingInstrument)
+            p.choreography = pb.playing
+              ? sampleChoreography(
+                  p.playingInstrument,
+                  pb.currentTime,
+                  pb.duration,
+                  p.audioLevels,
+                )
+              : IDLE_CHOREOGRAPHY
             activePulse += 1
           } else {
             p.audioLevels = { overall: 0, bass: 0, mid: 0, treble: 0 }
+            p.choreography = IDLE_CHOREOGRAPHY
           }
 
           if (activeEntry) {
@@ -808,6 +901,16 @@ export function HeroStudio3D({
             {hasMultipleModels && (
               <button
                 type="button"
+                onMouseEnter={() => {
+                  const idx = modeModels.indexOf(activeModel)
+                  const upcoming = modeModels[(idx + 1) % modeModels.length]
+                  if (upcoming) prefetchHeroModel(upcoming)
+                }}
+                onFocus={() => {
+                  const idx = modeModels.indexOf(activeModel)
+                  const upcoming = modeModels[(idx + 1) % modeModels.length]
+                  if (upcoming) prefetchHeroModel(upcoming)
+                }}
                 onClick={() => {
                   stopInstrumentTrack(true)
                   engineRef.current.pulse.playingInstrument = null

@@ -332,6 +332,27 @@ html[data-hero-mode="photo"] {
   to { transform: translate3d(16px, -10px, 0); }
 }
 
+/* Pure CSS stroke-dashoffset calligraphy for Apple Hello intro (zero per-frame JS overhead) */
+.hello-stroke-path {
+  stroke-dasharray: 1.02;
+  stroke-dashoffset: 1.02;
+  opacity: 0;
+  will-change: stroke-dashoffset, opacity;
+  animation:
+    hello-stroke-draw var(--hello-dur, 1.2s) cubic-bezier(0.42, 0, 0.58, 1) var(--hello-delay, 0s) forwards,
+    hello-stroke-fade var(--hello-fade-dur, 0.35s) ease-out var(--hello-delay, 0s) forwards;
+}
+
+@keyframes hello-stroke-draw {
+  from { stroke-dashoffset: 1.02; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes hello-stroke-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 .mobile-dock-button {
   background: #141418;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
@@ -353,6 +374,11 @@ html[data-hero-mode="photo"] {
 @media (prefers-reduced-motion: reduce) {
   .hero-glow {
     animation: none;
+  }
+  .hello-stroke-path {
+    animation: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
   }
   .snap-deck {
     scroll-behavior: auto;

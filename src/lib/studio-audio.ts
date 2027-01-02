@@ -5,6 +5,8 @@
 //   playing animations, and smooth pause/resume handoff with BackgroundMusic.
 // - Synthesized Web Audio SFX for MacBook build, IT Audit scan, and Sony camera shutter.
 
+import { preloadChoreography } from "./instrument-choreography"
+
 export type InstrumentModelId = "piano" | "guitar" | "flute" | "violin"
 
 export const INSTRUMENT_AUDIO_SRC: Record<InstrumentModelId, string> = {
@@ -239,11 +241,31 @@ function getOrCreateTrack(id: InstrumentModelId): CachedTrack {
  */
 export function preloadInstrumentTrack(id: InstrumentModelId) {
   if (typeof window === "undefined") return
+  preloadChoreography()
   const entry = getOrCreateTrack(id)
   if (entry.audio.readyState === 0) {
     entry.audio.load()
   }
   void probeLeadingSilence(id, entry)
+}
+
+export function getInstrumentPlaybackState(id: InstrumentModelId): {
+  currentTime: number
+  duration: number
+  playing: boolean
+} {
+  if (currentInstrument !== id) {
+    return { currentTime: 0, duration: 0, playing: false }
+  }
+  const entry = trackCache.get(id)
+  if (!entry || entry.audio.paused || entry.audio.ended) {
+    return { currentTime: 0, duration: 0, playing: false }
+  }
+  return {
+    currentTime: entry.audio.currentTime || 0,
+    duration: Number.isFinite(entry.audio.duration) ? entry.audio.duration : 0,
+    playing: true,
+  }
 }
 
 export function getPlayingInstrument(): InstrumentModelId | null {

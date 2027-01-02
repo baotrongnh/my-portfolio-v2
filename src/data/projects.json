@@ -1,7 +1,7 @@
 [
   {
     "key": "homeiq",
-    "thumbnail": "/images/homeiq-project-thumb.png",
+    "thumbnail": "/images/homeiq-project-thumb.webp",
     "link": "https://homeiq-gamma.vercel.app",
     "github": "",
     "technologies": ["Next.js", "NestJS", "PostgreSQL", "Redis", "React Native", "Arduino"],
@@ -20,7 +20,7 @@
   },
   {
     "key": "lensor",
-    "thumbnail": "/images/lensor-project-thumb.png",
+    "thumbnail": "/images/lensor-project-thumb.webp",
     "link": "https://lensor-frontend.vercel.app",
     "github": "",
     "technologies": ["Next.js", "NestJS", "MongoDB", "Redis", "Zustand"],
@@ -39,7 +39,7 @@
   },
   {
     "key": "phu-cuong-logistics",
-    "thumbnail": "/images/phucuong-project-thumb.png",
+    "thumbnail": "/images/phucuong-project-thumb.webp",
     "link": "https://phucuonglogistic.com",
     "github": "",
     "technologies": ["Next.js", "Tailwind CSS", "NestJS", "MySQL"],
@@ -58,7 +58,7 @@
   },
   {
     "key": "cih-lucky-race",
-    "thumbnail": "/images/cih-yep-race-thumb.jpg",
+    "thumbnail": "/images/cih-yep-race-thumb.webp",
     "link": "https://cihluckyrace.vercel.app/",
     "github": "",
     "technologies": ["Next.js", "React", "TypeScript", "Tailwind CSS"],
@@ -77,7 +77,7 @@
   },
   {
     "key": "fpt-mentor",
-    "thumbnail": "/images/blank-project-thumb.png",
+    "thumbnail": "/images/blank-project-thumb.webp",
     "link": "",
     "github": "https://github.com/baotrongnh/swp-mentor-booking-client",
     "technologies": ["Next.js", "ExpressJS", "MySQL", "Zustand"],
@@ -96,7 +96,7 @@
   },
   {
     "key": "ours",
-    "thumbnail": "/images/ours-project-thumb.jpg",
+    "thumbnail": "/images/ours-project-thumb.webp",
     "link": "https://us-mocha-iota.vercel.app",
     "github": "",
     "technologies": ["Next.js", "Tailwind CSS"],

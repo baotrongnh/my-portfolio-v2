@@ -32,12 +32,32 @@ export const ASSET_CREDITS: AssetCredit[] = [
   {
     id: "guitar",
     modelName: "Acoustic Guitar",
-    author: "Ya (Yarik16)",
+    author: "pezcurrel",
     license: "CC-BY 4.0",
     licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
     sourceUrl:
-      "https://sketchfab.com/3d-models/guitar-f8ccd75e8c2648ffbbc9e6208ed919c1",
+      "https://sketchfab.com/3d-models/acoustic-guitar-770b851ca34343a2825180ec23800402",
+    note: "Simplified + Meshopt + WebP",
+  },
+  {
+    id: "flute",
+    modelName: "Wooden Flute",
+    author: "Dmitrijus Polonskis",
+    license: "CC-BY 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+    sourceUrl:
+      "https://sketchfab.com/3d-models/flute-79f54661a9e44499b16c11a52f3ae4a8",
     note: "Optimized with Meshopt + WebP",
+  },
+  {
+    id: "violin",
+    modelName: "Violin & Violin Bow",
+    author: "Voldepreuss · CharlotteMeehan",
+    license: "CC-BY 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+    sourceUrl:
+      "https://sketchfab.com/3d-models/violin-0162dea1b1044cd281c57af5e5fc2046",
+    note: "Audio-synced bow rig · Meshopt + WebP",
   },
   {
     id: "sony",
@@ -50,7 +70,7 @@ export const ASSET_CREDITS: AssetCredit[] = [
   },
   {
     id: "cc0-pack",
-    modelName: "Server Rack · Bamboo Flute · Violin",
+    modelName: "Enterprise Security Server Rack",
     author: "Mint Free 3D Models",
     license: "CC0 1.0",
     licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",

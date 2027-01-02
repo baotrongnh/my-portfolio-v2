@@ -90,6 +90,14 @@ export default async function RootLayout({
 
   return (
     <html lang={locale} className="dark" style={{ colorScheme: "dark" }} suppressHydrationWarning>
+      <head>
+        <link
+          rel="preload"
+          href="/models/macbook.glb"
+          as="fetch"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}
       >
