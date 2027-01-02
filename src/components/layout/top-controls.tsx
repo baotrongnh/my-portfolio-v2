@@ -18,7 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Camera, Code2, Command, Music } from "lucide-react"
+import { Camera, Code2, Command } from "lucide-react"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { useLocale, useTranslations } from "next-intl"
 import { useRouter } from "next/navigation"
@@ -80,9 +80,28 @@ const GLOBE_ICON = (
   </svg>
 )
 
-const MODE_ICON: Record<HeroModeId, typeof Code2> = {
+function TrebleClefIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      {/* Official Lucide treble clef (clef-treble, ISC license) */}
+      <path d="M10.586 21.414a2 2 0 0 0 3.378-1.791L11.036 4.377a2 2 0 1 1 3.378 1.037C12.414 7.414 7 8 7 13a5 5 0 0 0 5 5a5 4 0 0 0 5-4a3 3 0 0 0-3-3a3 2 0 0 0-3 2" />
+    </svg>
+  )
+}
+
+const MODE_ICON: Record<HeroModeId, React.ComponentType<{ className?: string }>> = {
   tech: Code2,
-  music: Music,
+  music: TrebleClefIcon,
   photo: Camera,
 }
 
@@ -137,9 +156,9 @@ export function TopControls() {
         onMouseEnter={prefetchNextMode}
         onFocus={prefetchNextMode}
         onClick={cycleMode}
-        aria-label={`${t("modes.switchHint")}: ${modeLabel}`}
-        title={t("modes.switchHint")}
-        className="group inline-flex h-9 items-center gap-1.5 rounded-full border border-accent/35 bg-[#141418]/92 px-3 text-xs font-medium text-foreground backdrop-blur-xl transition-all duration-300 hover:border-accent/70 hover:bg-[#1b1b21] active:scale-[0.97]"
+        aria-label={`${modeLabel} — ${t("modes.switchHint")}`}
+        title={`${modeLabel} · ${t("modes.switchHint")}`}
+        className="group inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-accent/35 bg-[#141418]/92 text-foreground backdrop-blur-xl transition-all duration-300 hover:border-accent/70 hover:bg-[#1b1b21] active:scale-[0.95]"
       >
         <AnimatePresence mode="wait" initial={false}>
           <motion.span
@@ -156,10 +175,15 @@ export function TopControls() {
                 : { opacity: 0, rotate: 20, scale: 0.75 }
             }
             transition={{ duration: 0.18 }}
-            className="flex items-center gap-1.5"
+            className="flex items-center justify-center"
           >
-            <ActiveModeIcon className="h-3.5 w-3.5 shrink-0 text-accent" strokeWidth={2} />
-            <span className="whitespace-nowrap">{modeLabel}</span>
+            <ActiveModeIcon
+              className={
+                mode === "music"
+                  ? "h-[18px] w-[18px] shrink-0 text-accent"
+                  : "h-4 w-4 shrink-0 text-accent"
+              }
+            />
           </motion.span>
         </AnimatePresence>
       </button>
