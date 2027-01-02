@@ -293,27 +293,31 @@ html[data-hero-mode="photo"] {
 .hero-glow {
   position: absolute;
   z-index: -1;
-  width: 300px;
-  height: 300px;
+  width: 540px;
+  height: 540px;
   border-radius: 9999px;
-  background: var(--accent-glow, rgba(47, 98, 214, 0.2));
-  filter: blur(78px);
+  background: radial-gradient(
+    circle,
+    var(--accent-glow, rgba(47, 98, 214, 0.22)) 0%,
+    transparent 68%
+  );
   pointer-events: none;
-  animation: hero-glow-drift 8s ease-in-out infinite alternate;
-  transition: background-color 550ms var(--ease-ui);
+  will-change: transform;
+  animation: hero-glow-drift 10s ease-in-out infinite alternate;
+  transition: opacity 420ms var(--ease-ui);
 }
 
 .hero-glow-one {
-  top: 12%;
-  left: -80px;
+  top: 4%;
+  left: -180px;
 }
 
 .hero-glow-two {
-  right: -90px;
-  bottom: 12%;
-  width: 220px;
-  height: 220px;
-  animation-delay: -4s;
+  right: -170px;
+  bottom: 4%;
+  width: 440px;
+  height: 440px;
+  animation-delay: -5s;
 }
 
 .developer-gradient {

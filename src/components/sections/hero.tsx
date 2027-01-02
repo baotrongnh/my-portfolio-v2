@@ -31,21 +31,21 @@ export default function Hero() {
       <div className="hero-glow hero-glow-one" aria-hidden="true" />
       <div className="hero-glow hero-glow-two" aria-hidden="true" />
 
-      {/* Smooth Radial Color-Wash Wave when switching Major Mode (Tech / Music / Photo) */}
+      {/* Pure GPU-composited Radial Color-Wash Wave when switching Major Mode (zero blur-3xl overdraw) */}
       <AnimatePresence mode="wait">
         <motion.div
           key={`wash-${mode}`}
           aria-hidden="true"
-          initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0.72, scale: 0.72 }}
-          animate={{ opacity: 0, scale: 1.45 }}
+          initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0.68, scale: 0.78 }}
+          animate={{ opacity: 0, scale: 1.42 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: prefersReducedMotion ? 0.01 : 0.85, ease: EASE_UI }}
-          className="pointer-events-none absolute inset-0 -z-10 flex items-center justify-center"
+          transition={{ duration: prefersReducedMotion ? 0.01 : 0.7, ease: EASE_UI }}
+          className="pointer-events-none absolute inset-0 -z-10 flex items-center justify-center will-change-[transform,opacity]"
         >
           <div
-            className="h-[68vh] w-[68vh] rounded-full blur-3xl"
+            className="h-[82vh] w-[82vh] rounded-full"
             style={{
-              background: `radial-gradient(circle, ${modeGlowRgba} 0%, transparent 70%)`,
+              background: `radial-gradient(circle, ${modeGlowRgba} 0%, transparent 66%)`,
             }}
           />
         </motion.div>
@@ -59,7 +59,7 @@ export default function Hero() {
               initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.55, delay: prefersReducedMotion ? 0 : 0.08, ease: EASE_UI }}
-              className="order-1 min-h-[245px] w-full flex-1 lg:order-2 lg:col-span-6 lg:h-full lg:max-h-[540px]"
+              className="order-1 min-h-[265px] w-full flex-1 lg:order-2 lg:col-span-6 lg:h-full lg:max-h-[595px]"
             >
               <HeroStudio3D
                 locale={locale}
@@ -89,22 +89,23 @@ export default function Hero() {
                 <span className="text-foreground">{t("myName")}</span>
               </motion.p>
 
-              {/* Smoothly Morphing Headline & Bio per active 3D model */}
+              {/* Pure GPU-composited Headline & Bio Transition (zero CSS filter:blur stall) */}
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={activeModel}
                   initial={
                     prefersReducedMotion
                       ? { opacity: 0 }
-                      : { opacity: 0, y: 10, filter: "blur(4px)" }
+                      : { opacity: 0, y: 10 }
                   }
-                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                  animate={{ opacity: 1, y: 0 }}
                   exit={
                     prefersReducedMotion
                       ? { opacity: 0 }
-                      : { opacity: 0, y: -8, filter: "blur(4px)" }
+                      : { opacity: 0, y: -6 }
                   }
-                  transition={{ duration: prefersReducedMotion ? 0.12 : 0.26, ease: EASE_UI }}
+                  transition={{ duration: prefersReducedMotion ? 0.1 : 0.24, ease: EASE_UI }}
+                  className="will-change-[transform,opacity]"
                 >
                   <h1 className="mt-1 text-[2rem] font-semibold tracking-[-0.035em] leading-[1.04] text-foreground sm:mt-2 sm:text-5xl lg:max-w-[13ch] lg:text-[4.25rem]">
                     {titlePrefix}{" "}

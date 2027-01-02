@@ -103,7 +103,11 @@
     "emailPlaceholder": "john@example.com",
     "message": "Message",
     "messagePlaceholder": "How can I help you?",
-    "submit": "Send Message"
+    "submit": "Send Message",
+    "credits": "3D Credits",
+    "creditsTitle": "3D Asset Credits & Licenses",
+    "creditsDescription": "Open-licensed 3D models optimized with Meshopt & WebP for web performance. All interactive sound effects are synthesized via Web Audio API.",
+    "creditsDisclaimer": "Personal non-commercial portfolio. Apple, MacBook, Sony, and Alpha are trademarks of their respective owners."
   },
   "Dock": {
     "home": "Home",
