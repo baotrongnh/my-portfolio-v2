@@ -1,6 +1,7 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useState } from "react"
+import Image from "next/image"
 import { Download, ExternalLink, FileText, X, ZoomIn, ZoomOut } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import { useModalState } from "@/components/providers/active-section-provider"
@@ -17,34 +18,22 @@ import { getProfile } from "@/lib/profile"
 const MIN_ZOOM = 0.75
 const MAX_ZOOM = 1.6
 
-type PdfjsModule = typeof import("pdfjs-dist")
-type PdfDocumentProxy = Awaited<ReturnType<PdfjsModule["getDocument"]>["promise"]>
+const CV_PREVIEW_PAGES = [
+  "/files/cv-page-1.webp",
+  "/files/cv-page-2.webp",
+] as const
 
-let pdfjsPromise: Promise<PdfjsModule> | null = null
-let prefetchedPdfUrl: string | null = null
+let warmedPreview = false
 
-function loadPdfjs(): Promise<PdfjsModule> {
-  if (!pdfjsPromise) {
-    pdfjsPromise = import("pdfjs-dist").then((mod) => {
-      // Bundle worker via module URL so zero 1.2MB vendor .mjs file needs to live in public/ or Git
-      mod.GlobalWorkerOptions.workerSrc = new URL(
-        "pdfjs-dist/build/pdf.worker.min.mjs",
-        import.meta.url,
-      ).toString()
-      return mod
-    })
-  }
-  return pdfjsPromise
-}
-
-/** Optional hover prefetch called from About "View CV" — 0 KB on page load, near-instant open on click */
-export function prefetchCvViewer(cvPath: string) {
-  if (typeof window === "undefined") return
-  void loadPdfjs()
-  if (prefetchedPdfUrl !== cvPath) {
-    prefetchedPdfUrl = cvPath
-    void fetch(cvPath).catch(() => {})
-  }
+/** Lightweight hover pre-warm: fetches only the 2 tiny WebP preview sheets (0 KB JS library). */
+export function prefetchCvPreview() {
+  if (typeof window === "undefined" || warmedPreview) return
+  warmedPreview = true
+  CV_PREVIEW_PAGES.forEach((src) => {
+    const img = new window.Image()
+    img.decoding = "async"
+    img.src = src
+  })
 }
 
 export function CvPreviewModal() {
@@ -54,119 +43,8 @@ export function CvPreviewModal() {
   const profile = getProfile(locale)
   const { cvModalOpen, setCvModalOpen } = useModalState()
 
-  const scrollAreaRef = useRef<HTMLDivElement>(null)
-  const pagesHostRef = useRef<HTMLDivElement>(null)
-  const pdfDocRef = useRef<PdfDocumentProxy | null>(null)
-  const renderTokenRef = useRef(0)
-
-  const [pageCount, setPageCount] = useState(0)
   const [zoom, setZoom] = useState(1)
-  const [loading, setLoading] = useState(false)
-  const [loadFailed, setLoadFailed] = useState(false)
-
-  // Render already-loaded PDF pages cleanly into offscreen canvases before swapping (zero flash on zoom!)
-  const renderPages = useCallback(async (pdf: PdfDocumentProxy, scaleMultiplier: number) => {
-    const host = pagesHostRef.current
-    const scrollEl = scrollAreaRef.current
-    if (!host || !scrollEl) return
-
-    const token = ++renderTokenRef.current
-    const availableWidth = Math.max(280, Math.min(scrollEl.clientWidth - 40, 820))
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5)
-    const renderedCards: HTMLDivElement[] = []
-
-    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-      if (renderTokenRef.current !== token) return
-      const page = await pdf.getPage(pageNum)
-      if (renderTokenRef.current !== token) return
-
-      const baseViewport = page.getViewport({ scale: 1 })
-      const fitScale = (availableWidth / baseViewport.width) * scaleMultiplier
-      const viewport = page.getViewport({ scale: fitScale })
-      const cssW = Math.floor(viewport.width)
-      const cssH = Math.floor(viewport.height)
-
-      const pageCard = document.createElement("div")
-      pageCard.className =
-        "relative mx-auto overflow-hidden rounded-md bg-white shadow-[0_14px_44px_rgba(0,0,0,0.55)] ring-1 ring-white/10"
-      pageCard.style.width = `${cssW}px`
-      pageCard.style.height = `${cssH}px`
-
-      const canvas = document.createElement("canvas")
-      canvas.width = Math.floor(viewport.width * dpr)
-      canvas.height = Math.floor(viewport.height * dpr)
-      canvas.style.width = `${cssW}px`
-      canvas.style.height = `${cssH}px`
-      canvas.style.display = "block"
-      pageCard.appendChild(canvas)
-
-      const ctx = canvas.getContext("2d")
-      if (!ctx) continue
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-
-      await page.render({ canvasContext: ctx, canvas, viewport }).promise
-      if (renderTokenRef.current !== token) return
-      renderedCards.push(pageCard)
-    }
-
-    if (renderTokenRef.current !== token) return
-    host.replaceChildren(...renderedCards)
-  }, [])
-
-  // Load PDF document ONCE per modal open (never re-fetches or re-parses when zooming!)
-  useEffect(() => {
-    if (!cvModalOpen) return
-
-    let cancelled = false
-    let activeTask: ReturnType<PdfjsModule["getDocument"]> | null = null
-
-    const openDocument = async () => {
-      setLoading(true)
-      setLoadFailed(false)
-
-      try {
-        const pdfjsLib = await loadPdfjs()
-        if (cancelled) return
-
-        activeTask = pdfjsLib.getDocument({ url: profile.cvPath })
-        const pdf = await activeTask.promise
-        if (cancelled) {
-          await activeTask.destroy().catch(() => {})
-          return
-        }
-
-        pdfDocRef.current = pdf
-        setPageCount(pdf.numPages)
-        await renderPages(pdf, 1)
-      } catch {
-        if (!cancelled) {
-          setLoadFailed(true)
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-
-    const raf = window.requestAnimationFrame(() => {
-      void openDocument()
-    })
-
-    return () => {
-      cancelled = true
-      renderTokenRef.current += 1
-      window.cancelAnimationFrame(raf)
-      pdfDocRef.current = null
-      if (activeTask) {
-        void activeTask.destroy().catch(() => {})
-      }
-    }
-  }, [cvModalOpen, profile.cvPath, renderPages])
-
-  // Smooth zoom re-render using the cached PDFDocumentProxy (zero network fetch, zero spinner flash)
-  useEffect(() => {
-    if (!cvModalOpen || !pdfDocRef.current) return
-    void renderPages(pdfDocRef.current, zoom)
-  }, [cvModalOpen, zoom, renderPages])
+  const pageCount = CV_PREVIEW_PAGES.length
 
   const handleOpenChange = (open: boolean) => {
     setCvModalOpen(open)
@@ -192,11 +70,9 @@ export function CvPreviewModal() {
                 <DialogTitle className="truncate text-sm font-semibold text-foreground sm:text-base">
                   {t("cvModalTitle")}
                 </DialogTitle>
-                {pageCount > 0 && (
-                  <span className="hidden rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline-block">
-                    {isVi ? `${pageCount} trang` : `${pageCount} pages`}
-                  </span>
-                )}
+                <span className="hidden rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline-block">
+                  {isVi ? `${pageCount} trang` : `${pageCount} pages`}
+                </span>
               </div>
               <DialogDescription className="truncate text-[11px] text-muted-foreground sm:text-xs">
                 {t("cvModalSubtitle")}
@@ -205,7 +81,7 @@ export function CvPreviewModal() {
           </DialogHeader>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            {/* Zoom Controls (Desktop / Tablet) */}
+            {/* Instant CSS Zoom Controls (Desktop / Tablet) */}
             <div className="hidden items-center gap-0.5 rounded-lg border border-white/10 bg-white/[0.03] p-0.5 sm:flex">
               <button
                 type="button"
@@ -275,48 +151,29 @@ export function CvPreviewModal() {
           </div>
         </div>
 
-        {/* High-DPI Retina PDF Paper Sheet Viewer */}
-        <div
-          ref={scrollAreaRef}
-          className="panel-scroll relative min-h-0 flex-1 overflow-auto bg-[#0c0c10] px-3 py-5 sm:px-6"
-        >
-          {loading && (
-            <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#0c0c10]/70">
-              <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent/25 border-t-accent" />
-            </div>
-          )}
-
-          {loadFailed ? (
-            <div className="flex h-full min-h-[260px] flex-col items-center justify-center gap-3 text-center">
-              <p className="max-w-sm text-sm text-muted-foreground">
-                {t("cvMobileHint")}
-              </p>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" asChild>
-                  <a
-                    href={profile.cvPath}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {t("openInNewTab")}
-                  </a>
-                </Button>
-                <Button size="sm" asChild>
-                  <a
-                    href={profile.cvPath}
-                    download="Resume_CV_NguyenHuynhBaoTrong.pdf"
-                  >
-                    {t("downloadCv")}
-                  </a>
-                </Button>
+        {/* Instant Zero-JS Retina Paper Sheet Viewer */}
+        <div className="panel-scroll relative min-h-0 flex-1 overflow-auto bg-[#0c0c10] px-3 py-5 sm:px-6">
+          <div className="flex flex-col items-center gap-5 pb-4">
+            {CV_PREVIEW_PAGES.map((src, idx) => (
+              <div
+                key={src}
+                style={{
+                  width: zoom === 1 ? "min(100%, 780px)" : `${Math.round(780 * zoom)}px`,
+                }}
+                className="relative mx-auto max-w-none overflow-hidden rounded-md bg-white shadow-[0_14px_44px_rgba(0,0,0,0.55)] ring-1 ring-white/10 transition-[width] duration-150 ease-out"
+              >
+                <Image
+                  src={src}
+                  alt={`${t("cvModalTitle")} — ${isVi ? `Trang ${idx + 1}` : `Page ${idx + 1}`}`}
+                  width={1400}
+                  height={1979}
+                  unoptimized
+                  priority={idx === 0}
+                  className="block h-auto w-full select-none"
+                />
               </div>
-            </div>
-          ) : (
-            <div
-              ref={pagesHostRef}
-              className="flex flex-col items-center gap-5 pb-4"
-            />
-          )}
+            ))}
+          </div>
         </div>
       </DialogContent>
     </Dialog>

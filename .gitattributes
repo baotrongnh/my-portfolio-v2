@@ -1,0 +1,4 @@
+# Exclude build/tooling config scripts from GitHub Linguist language stats
+*.mjs linguist-vendored
+*.cjs linguist-vendored
+public/files/*.webp binary
