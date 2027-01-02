@@ -9,12 +9,12 @@ import { useSectionActions } from "@/components/providers/active-section-provide
 import { Button } from "@/components/ui/button"
 import { getProfile } from "@/lib/profile"
 
-let warmedCv = false
-function warmCvAssets() {
-  if (typeof window === "undefined" || warmedCv) return
-  warmedCv = true
+let warmedCvUrl: string | null = null
+function warmCvAssets(cvPath: string) {
+  if (typeof window === "undefined" || warmedCvUrl === cvPath) return
+  warmedCvUrl = cvPath
   void import("@/components/layout/cv-preview-modal").then((m) =>
-    m.prefetchCvPreview(),
+    m.prefetchCvPdf(cvPath),
   )
 }
 
@@ -67,8 +67,8 @@ export default function AboutSection() {
               <Button
                 type="button"
                 size="default"
-                onMouseEnter={warmCvAssets}
-                onFocus={warmCvAssets}
+                onMouseEnter={() => warmCvAssets(profile.cvPath)}
+                onFocus={() => warmCvAssets(profile.cvPath)}
                 onClick={() => setCvModalOpen(true)}
                 className="h-10 gap-1.5 rounded-lg px-5 text-sm font-medium transition-transform active:scale-[0.98]"
               >

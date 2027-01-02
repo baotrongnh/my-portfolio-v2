@@ -11,6 +11,15 @@ import { getProfile } from "@/lib/profile"
 
 const EASE_UI = [0.16, 1, 0.3, 1] as const
 
+let warmedHeroCvUrl: string | null = null
+function warmHeroCv(cvPath: string) {
+  if (typeof window === "undefined" || warmedHeroCvUrl === cvPath) return
+  warmedHeroCvUrl = cvPath
+  void import("@/components/layout/cv-preview-modal").then((m) =>
+    m.prefetchCvPdf(cvPath),
+  )
+}
+
 export default function Hero() {
   const t = useTranslations("HomePage")
   const aboutT = useTranslations("AboutSection")
@@ -120,6 +129,8 @@ export default function Hero() {
                 <Button
                   type="button"
                   size="default"
+                  onMouseEnter={() => warmHeroCv(profile.cvPath)}
+                  onFocus={() => warmHeroCv(profile.cvPath)}
                   onClick={() => setCvModalOpen(true)}
                   className="h-9 gap-1.5 rounded-lg px-4 text-xs font-medium transition-transform active:scale-[0.98] sm:h-11 sm:px-5 sm:text-sm"
                 >

@@ -6,7 +6,7 @@ export interface GalleryPhotoExif {
   focalLength?: string
 }
 
-export interface GalleryPhoto {
+interface GalleryPhoto {
   src: string
   filename: string
   title: string
@@ -15,7 +15,7 @@ export interface GalleryPhoto {
 
 export type DecodedGalleryImage = ImageBitmap | HTMLImageElement
 
-export interface DrawnGalleryShot {
+interface DrawnGalleryShot {
   photo: GalleryPhoto
   image: DecodedGalleryImage
   seen: number

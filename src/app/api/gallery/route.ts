@@ -14,7 +14,7 @@ export interface GalleryPhotoExif {
   focalLength?: string
 }
 
-export interface GalleryPhotoItem {
+interface GalleryPhotoItem {
   src: string
   filename: string
   title: string

@@ -21,10 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  SELECT_PROJECT_EVENT,
-  useActiveSection,
-} from "@/components/providers/active-section-provider"
+import { SELECT_PROJECT_EVENT } from "@/components/providers/active-section-provider"
 import { cn } from "@/lib/utils"
 import { getProjects, type Project } from "@/lib/projects"
 
@@ -203,7 +200,6 @@ export default function ProjectSection() {
   const t = useTranslations("ProjectSection")
   const locale = useLocale()
   const isVi = locale === "vi"
-  const { activeSection } = useActiveSection()
   const ref = useRef<HTMLDivElement>(null)
   const mobileTabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null)
@@ -269,8 +265,7 @@ export default function ProjectSection() {
 
   // Preload adjacent project thumbnails once user reaches Project section for 0ms switching
   useEffect(() => {
-    if (!isInView && activeSection !== "project") return
-    if (projects.length <= 1) return
+    if (!isInView || projects.length <= 1) return
 
     const neighborIndexes = [
       (safeIndex + 1) % projects.length,
@@ -288,12 +283,13 @@ export default function ProjectSection() {
     return () => {
       preloaded.length = 0
     }
-  }, [isInView, activeSection, safeIndex, projects])
+  }, [isInView, safeIndex, projects])
 
   useEffect(() => {
-    if (activeSection !== "project" || projects.length <= 1) return
+    if (projects.length <= 1) return
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (document.documentElement.dataset.activeSection !== "project") return
       if (dialogView !== null) return
       if (document.querySelector('[data-slot="dialog-content"][data-state="open"]')) return
       const tagName = (event.target as HTMLElement | null)?.tagName
@@ -312,7 +308,7 @@ export default function ProjectSection() {
 
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [activeSection, projects.length, dialogView])
+  }, [projects.length, dialogView])
 
   if (!activeProject) return null
 

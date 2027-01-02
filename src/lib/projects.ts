@@ -1,7 +1,7 @@
 import projectsData from "@/data/projects.json"
 
-export type ProjectJson = (typeof projectsData)[number]
-export type ProjectLocale = "en" | "vi"
+type ProjectJson = (typeof projectsData)[number]
+type ProjectLocale = "en" | "vi"
 export type Project = Omit<ProjectJson, "en" | "vi" | "link" | "github"> & {
   title: string
   role: string

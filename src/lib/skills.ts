@@ -12,13 +12,13 @@ export type SkillCategoryKey =
   | "tools"
   | "audit"
 
-export interface SkillCategoryEntry {
+interface SkillCategoryEntry {
   category: string
   items: string[]
   note?: string
 }
 
-export interface SkillContent {
+interface SkillContent {
   title: string
   titleHighlight: string
   description: string

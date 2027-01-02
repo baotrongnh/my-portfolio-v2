@@ -13,7 +13,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { useActiveSection } from "@/components/providers/active-section-provider"
 import {
   getCompanyInitials,
   getExperiences,
@@ -73,7 +72,6 @@ export default function ExperienceSection() {
   const t = useTranslations("ExperienceSection")
   const locale = useLocale()
   const prefersReducedMotion = useReducedMotion()
-  const { activeSection } = useActiveSection()
 
   const sectionRef = useRef<HTMLDivElement>(null)
   const desktopItemRefs = useRef<Array<HTMLButtonElement | null>>([])
@@ -129,9 +127,10 @@ export default function ExperienceSection() {
   }, [safeIndex, prefersReducedMotion, useCompactGrid])
 
   useEffect(() => {
-    if (activeSection !== "experience" || experiences.length <= 1) return
+    if (experiences.length <= 1) return
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (document.documentElement.dataset.activeSection !== "experience") return
       if (overviewOpen) return
       if (document.querySelector('[data-slot="dialog-content"][data-state="open"]')) return
       const tagName = (event.target as HTMLElement | null)?.tagName
@@ -150,7 +149,7 @@ export default function ExperienceSection() {
 
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [activeSection, experiences.length, overviewOpen])
+  }, [experiences.length, overviewOpen])
 
   if (!activeExperience) return null
 
