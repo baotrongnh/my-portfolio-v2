@@ -83,32 +83,32 @@ export default function ContactSection() {
   }
 
   return (
-    <section id="contact" className="snap-section">
+    <section id="contact" className="snap-section viewport-fit-section">
       <div ref={ref} className="section-inner">
         <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
           animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
           transition={{ duration: 0.48, ease: EASE_UI }}
-          className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-12 lg:gap-12"
+          className="grid grid-cols-1 items-center gap-3 sm:gap-5 md:grid-cols-12 md:gap-8 lg:gap-12"
         >
           {/* Left column: Contact info */}
-          <div className="lg:col-span-5">
-            <h2 className="text-2xl font-semibold tracking-[-0.025em] leading-[1.1] text-foreground sm:text-4xl">
+          <div className="md:col-span-5">
+            <h2 className="text-xl font-semibold tracking-[-0.025em] leading-[1.1] text-foreground sm:text-3xl lg:text-4xl">
               {t("titlePrefix")} {t("titleHighlight")}
             </h2>
-            <p className="mt-2 max-w-[46ch] text-sm leading-relaxed text-muted-foreground sm:text-base">
+            <p className="mt-1 max-w-[46ch] text-xs leading-relaxed text-muted-foreground sm:mt-2 sm:text-sm lg:text-base">
               {t("description")}
             </p>
 
-            <div className="mt-4 divide-y divide-white/[0.08] border-y border-white/[0.08] sm:mt-6">
-              <div className="flex items-center justify-between gap-3 py-2 sm:py-3">
-                <div className="flex min-w-0 items-center gap-3">
+            <div className="mt-2.5 divide-y divide-white/[0.08] border-y border-white/[0.08] sm:mt-4 lg:mt-6">
+              <div className="flex items-center justify-between gap-2.5 py-1.5 sm:py-2 lg:py-3">
+                <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                   <Mail className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
                   <div className="min-w-0">
-                    <p className="text-xs text-muted-foreground">{t("email")}</p>
+                    <p className="hidden text-xs text-muted-foreground md:block">{t("email")}</p>
                     <a
                       href="mailto:nhbaotrong@gmail.com"
-                      className="break-all text-sm font-medium text-foreground transition-colors hover:text-accent"
+                      className="block truncate text-xs font-medium text-foreground transition-colors hover:text-accent sm:text-sm"
                     >
                       nhbaotrong@gmail.com
                     </a>
@@ -118,7 +118,7 @@ export default function ContactSection() {
                   type="button"
                   onClick={() => void handleCopy("email", "nhbaotrong@gmail.com")}
                   aria-label={`${t("copy")} ${t("email")}`}
-                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-accent/45 hover:bg-accent/10 hover:text-foreground"
+                  className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-white/[0.03] px-2 text-[11px] font-medium text-muted-foreground transition-colors hover:border-accent/45 hover:bg-accent/10 hover:text-foreground sm:h-8 sm:gap-1.5 sm:px-2.5"
                 >
                   {copiedField === "email" ? (
                     <>
@@ -128,28 +128,30 @@ export default function ContactSection() {
                   ) : (
                     <>
                       <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      <span className="hidden sm:inline">{t("copy")}</span>
+                      <span className="hidden lg:inline">{t("copy")}</span>
                     </>
                   )}
                 </button>
               </div>
 
-              <div className="flex items-center gap-3 py-2 sm:py-3">
+              <div className="flex items-center gap-2.5 py-1.5 sm:gap-3 sm:py-2 lg:py-3">
                 <MapPin className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
                 <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">{t("location")}</p>
-                  <p className="text-sm font-medium text-foreground">{t("locationValue")}</p>
+                  <p className="hidden text-xs text-muted-foreground md:block">{t("location")}</p>
+                  <p className="truncate text-xs font-medium text-foreground sm:text-sm">
+                    {t("locationValue")}
+                  </p>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-3 py-2 sm:py-3">
-                <div className="flex min-w-0 items-center gap-3">
+              <div className="flex items-center justify-between gap-2.5 py-1.5 sm:py-2 lg:py-3">
+                <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                   <Phone className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
                   <div className="min-w-0">
-                    <p className="text-xs text-muted-foreground">{t("phone")}</p>
+                    <p className="hidden text-xs text-muted-foreground md:block">{t("phone")}</p>
                     <a
                       href="tel:+84332667829"
-                      className="text-sm font-medium text-foreground transition-colors hover:text-accent"
+                      className="block truncate text-xs font-medium text-foreground transition-colors hover:text-accent sm:text-sm"
                     >
                       +84 332 667 829
                     </a>
@@ -159,7 +161,7 @@ export default function ContactSection() {
                   type="button"
                   onClick={() => void handleCopy("phone", "+84332667829")}
                   aria-label={`${t("copy")} ${t("phone")}`}
-                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-accent/45 hover:bg-accent/10 hover:text-foreground"
+                  className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-white/[0.03] px-2 text-[11px] font-medium text-muted-foreground transition-colors hover:border-accent/45 hover:bg-accent/10 hover:text-foreground sm:h-8 sm:gap-1.5 sm:px-2.5"
                 >
                   {copiedField === "phone" ? (
                     <>
@@ -169,22 +171,22 @@ export default function ContactSection() {
                   ) : (
                     <>
                       <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      <span className="hidden sm:inline">{t("copy")}</span>
+                      <span className="hidden lg:inline">{t("copy")}</span>
                     </>
                   )}
                 </button>
               </div>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-5">
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5 sm:mt-4 sm:gap-2 lg:mt-5">
               <a
                 href="https://github.com/baotrongnh"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="GitHub"
-                className="inline-flex h-9 items-center gap-2 rounded-lg border border-white/12 px-3 text-xs font-medium text-foreground/85 transition-colors hover:bg-white/[0.06] hover:text-foreground"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/12 px-2.5 text-[11px] font-medium text-foreground/85 transition-colors hover:bg-white/[0.06] hover:text-foreground sm:h-9 sm:gap-2 sm:px-3 sm:text-xs"
               >
-                <Github className="h-4 w-4" strokeWidth={1.75} />
+                <Github className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={1.75} />
                 <span>GitHub</span>
               </a>
               <a
@@ -192,9 +194,9 @@ export default function ContactSection() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="LinkedIn"
-                className="inline-flex h-9 items-center gap-2 rounded-lg border border-white/12 px-3 text-xs font-medium text-foreground/85 transition-colors hover:bg-white/[0.06] hover:text-foreground"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/12 px-2.5 text-[11px] font-medium text-foreground/85 transition-colors hover:bg-white/[0.06] hover:text-foreground sm:h-9 sm:gap-2 sm:px-3 sm:text-xs"
               >
-                <Linkedin className="h-4 w-4" strokeWidth={1.75} />
+                <Linkedin className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={1.75} />
                 <span>LinkedIn</span>
               </a>
               <a
@@ -202,9 +204,9 @@ export default function ContactSection() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Facebook"
-                className="inline-flex h-9 items-center gap-2 rounded-lg border border-white/12 px-3 text-xs font-medium text-foreground/85 transition-colors hover:bg-white/[0.06] hover:text-foreground"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/12 px-2.5 text-[11px] font-medium text-foreground/85 transition-colors hover:bg-white/[0.06] hover:text-foreground sm:h-9 sm:gap-2 sm:px-3 sm:text-xs"
               >
-                <Facebook className="h-4 w-4" strokeWidth={1.75} />
+                <Facebook className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={1.75} />
                 <span>Facebook</span>
               </a>
 
@@ -212,7 +214,7 @@ export default function ContactSection() {
                 <DialogTrigger asChild>
                   <button
                     type="button"
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-white/20 hover:bg-white/[0.04] hover:text-foreground"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 px-2.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-white/20 hover:bg-white/[0.04] hover:text-foreground sm:h-9 sm:px-3 sm:text-xs"
                   >
                     <Info className="h-3.5 w-3.5" strokeWidth={1.75} />
                     <span>{t("credits")}</span>
@@ -274,17 +276,20 @@ export default function ContactSection() {
           </div>
 
           {/* Right column: Message form */}
-          <div className="lg:col-span-7">
-            <form onSubmit={handleSubmit} className="studio-surface flex flex-col gap-3 p-4 sm:gap-3.5 sm:p-6">
-              <h3 className="text-base font-semibold text-foreground sm:text-lg">
+          <div className="md:col-span-7">
+            <form
+              onSubmit={handleSubmit}
+              className="studio-surface flex flex-col gap-2 p-3 sm:gap-3 sm:p-5 lg:gap-3.5 lg:p-6"
+            >
+              <h3 className="text-sm font-semibold text-foreground sm:text-base lg:text-lg">
                 {t("sendMessage")}
               </h3>
 
-              <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
-                <div className="space-y-1.5">
+              <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                <div className="space-y-1 sm:space-y-1.5">
                   <label
                     htmlFor="contact-name"
-                    className="block text-xs font-medium text-muted-foreground"
+                    className="block text-[11px] font-medium text-muted-foreground sm:text-xs"
                   >
                     {t("name")}
                   </label>
@@ -294,14 +299,14 @@ export default function ContactSection() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder={t("namePlaceholder")}
-                    className="h-10 w-full rounded-lg border border-white/12 bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground/60 transition-colors focus:border-accent focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-white/12 bg-background px-2.5 text-xs text-foreground placeholder:text-muted-foreground/60 transition-colors focus:border-accent focus:outline-none sm:h-10 sm:px-3 sm:text-sm"
                   />
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-1 sm:space-y-1.5">
                   <label
                     htmlFor="contact-email"
-                    className="block text-xs font-medium text-muted-foreground"
+                    className="block text-[11px] font-medium text-muted-foreground sm:text-xs"
                   >
                     {t("email")}
                   </label>
@@ -311,15 +316,15 @@ export default function ContactSection() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder={t("emailPlaceholder")}
-                    className="h-10 w-full rounded-lg border border-white/12 bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground/60 transition-colors focus:border-accent focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-white/12 bg-background px-2.5 text-xs text-foreground placeholder:text-muted-foreground/60 transition-colors focus:border-accent focus:outline-none sm:h-10 sm:px-3 sm:text-sm"
                   />
                 </div>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-1 sm:space-y-1.5">
                 <label
                   htmlFor="contact-message"
-                  className="block text-xs font-medium text-muted-foreground"
+                  className="block text-[11px] font-medium text-muted-foreground sm:text-xs"
                 >
                   {t("message")}
                 </label>
@@ -329,16 +334,16 @@ export default function ContactSection() {
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder={t("messagePlaceholder")}
                   rows={2}
-                  className="w-full resize-none rounded-lg border border-white/12 bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/60 transition-colors focus:border-accent focus:outline-none sm:py-2.5"
+                  className="w-full resize-none rounded-lg border border-white/12 bg-background px-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground/60 transition-colors focus:border-accent focus:outline-none sm:px-3 sm:py-2 sm:text-sm lg:py-2.5"
                 />
               </div>
 
               <Button
                 type="submit"
-                className="mt-1 h-10 w-full gap-2 rounded-lg text-sm font-medium transition-transform active:scale-[0.99] sm:w-fit sm:px-6"
+                className="mt-0.5 h-9 w-full gap-2 rounded-lg text-xs font-medium transition-transform active:scale-[0.99] sm:mt-1 sm:h-10 sm:w-fit sm:px-6 sm:text-sm"
               >
                 <span>{t("submit")}</span>
-                <Send className="h-4 w-4" strokeWidth={1.75} />
+                <Send className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={1.75} />
               </Button>
             </form>
           </div>
