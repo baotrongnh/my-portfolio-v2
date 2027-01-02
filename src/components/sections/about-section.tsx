@@ -27,14 +27,15 @@ export default function AboutSection() {
           transition={{ duration: 0.5, ease: EASE_UI }}
           className="grid grid-cols-1 items-center gap-5 sm:gap-8 lg:grid-cols-12 lg:gap-12"
         >
-          <div className="flex justify-start lg:col-span-5">
+          <div className="flex w-full justify-start lg:col-span-5">
             <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/10 bg-card sm:aspect-[4/5] sm:max-w-[230px] lg:max-w-[330px]">
               <Image
                 alt={profile.imageAlt}
                 src={profile.avatar}
-                fill
+                width={4200}
+                height={2800}
                 unoptimized
-                className="avatar-image object-cover object-[50%_34%] sm:object-center"
+                className="avatar-image h-full w-full object-cover object-[50%_34%] sm:object-center"
               />
             </div>
           </div>
