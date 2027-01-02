@@ -1,6 +1,7 @@
 "use client"
 
 import { useRef } from "react"
+import Image from "next/image"
 import { MapPin } from "lucide-react"
 import { motion, useInView, useReducedMotion } from "motion/react"
 import { useLocale, useTranslations } from "next-intl"
@@ -28,14 +29,12 @@ export default function AboutSection() {
         >
           <div className="flex justify-start lg:col-span-5">
             <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/10 bg-card sm:aspect-[4/5] sm:max-w-[230px] lg:max-w-[330px]">
-              <img
+              <Image
                 alt={profile.imageAlt}
                 src={profile.avatar}
-                width={4200}
-                height={2800}
-                decoding="sync"
-                fetchPriority="high"
-                className="avatar-image h-full w-full object-cover object-[50%_34%] sm:object-center"
+                fill
+                unoptimized
+                className="avatar-image object-cover object-[50%_34%] sm:object-center"
               />
             </div>
           </div>

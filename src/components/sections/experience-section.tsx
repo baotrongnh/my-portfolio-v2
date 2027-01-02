@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
+import Image from "next/image"
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react"
 import { useLocale, useTranslations } from "next-intl"
 import { ArrowUpRight, ChevronLeft, ChevronRight, List } from "lucide-react"
@@ -51,11 +52,13 @@ function CompanyLogo({
       )}
     >
       {showImage && logo ? (
-        <img
+        <Image
           src={logo}
           alt={`${company} logo`}
           width={56}
           height={56}
+          sizes="56px"
+          quality={90}
           onError={() => setFailedSrc(logo)}
           className="h-full w-full object-cover object-center"
         />

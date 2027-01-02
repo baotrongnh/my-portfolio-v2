@@ -1,7 +1,12 @@
 "use client"
 
 import { getLocale, setLocale } from "@/app/actions/locale"
-import { useHeroMode, type HeroModeId } from "@/components/providers/hero-mode-provider"
+import {
+  useHeroMode,
+  type HeroModeId,
+  type HeroModelId,
+} from "@/components/providers/hero-mode-provider"
+import { prefetchHeroModel } from "@/components/three/load-studio-model"
 import {
   Select,
   SelectContent,
@@ -79,6 +84,12 @@ const MODE_ICON: Record<HeroModeId, typeof Code2> = {
   photo: Camera,
 }
 
+const NEXT_MODE_FIRST_MODEL: Record<HeroModeId, HeroModelId> = {
+  tech: "piano",
+  music: "camera",
+  photo: "laptop",
+}
+
 export function TopControls() {
   const t = useTranslations("HomePage")
   const [currentLocale, setCurrentLocale] = useState("en")
@@ -103,6 +114,8 @@ export function TopControls() {
     <div className="fixed top-4 right-4 z-40 flex items-center gap-2">
       <button
         type="button"
+        onMouseEnter={() => prefetchHeroModel(NEXT_MODE_FIRST_MODEL[mode])}
+        onFocus={() => prefetchHeroModel(NEXT_MODE_FIRST_MODEL[mode])}
         onClick={cycleMode}
         aria-label={`${t("modes.switchHint")}: ${modeLabel}`}
         title={t("modes.switchHint")}

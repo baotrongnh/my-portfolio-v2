@@ -12,7 +12,7 @@ export const siteConfig = {
   email: profile.email,
   github: profile.github,
   messenger: profile.messenger,
-  image: profile.avatar,
+  image: "/images/avatar-2.jpg",
   keywords: [...profile.keywords],
 } as const
 

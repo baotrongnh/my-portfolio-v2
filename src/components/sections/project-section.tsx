@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
+import Image from "next/image"
 import {
   ArrowUpRight,
   ChevronLeft,
@@ -105,14 +106,14 @@ function BrowserPreviewFrame({
           isStandardAspect ? "aspect-video" : "aspect-[1892/861]",
         )}
       >
-        <img
+        <Image
           src={project.thumbnail}
           alt={`${project.title} preview`}
-          width={isStandardAspect ? 1917 : 1892}
-          height={isStandardAspect ? 1078 : 861}
-          decoding="sync"
+          fill
+          sizes="(max-width: 768px) 94vw, (max-width: 1200px) 62vw, 760px"
+          quality={90}
           className={cn(
-            "project-image h-full w-full transition-transform duration-300 ease-out group-hover:scale-[1.02]",
+            "project-image transition-transform duration-300 ease-out group-hover:scale-[1.02]",
             isBlankThumb || isStandardAspect
               ? "object-cover object-center"
               : "object-cover object-top",
@@ -146,14 +147,14 @@ function OverviewProjectCard({
       />
 
       <div className="relative aspect-[1892/861] w-full overflow-hidden border-b border-white/[0.08] bg-[#101014]">
-        <img
+        <Image
           src={project.thumbnail}
           alt={`${project.title} project`}
-          width={1892}
-          height={861}
-          decoding="sync"
+          fill
+          sizes="(max-width: 640px) 92vw, 420px"
+          quality={85}
           className={cn(
-            "project-image h-full w-full transition-transform duration-300 ease-out group-hover:scale-[1.02]",
+            "project-image transition-transform duration-300 ease-out group-hover:scale-[1.02]",
             isBlankThumb ? "object-cover object-center" : "object-cover object-top",
           )}
         />
@@ -227,6 +228,29 @@ export default function ProjectSection() {
       block: "nearest",
     })
   }, [safeIndex, prefersReducedMotion])
+
+  // Preload adjacent project thumbnails once user reaches Project section for 0ms switching
+  useEffect(() => {
+    if (!isInView && activeSection !== "project") return
+    if (projects.length <= 1) return
+
+    const neighborIndexes = [
+      (safeIndex + 1) % projects.length,
+      (safeIndex - 1 + projects.length) % projects.length,
+    ]
+    const preloaded: HTMLImageElement[] = []
+    neighborIndexes.forEach((idx) => {
+      const thumb = projects[idx]?.thumbnail
+      if (!thumb) return
+      const img = new window.Image()
+      img.decoding = "async"
+      img.src = thumb
+      preloaded.push(img)
+    })
+    return () => {
+      preloaded.length = 0
+    }
+  }, [isInView, activeSection, safeIndex, projects])
 
   useEffect(() => {
     if (activeSection !== "project" || projects.length <= 1) return
@@ -647,14 +671,14 @@ export default function ProjectSection() {
                     : "aspect-[1892/861]",
                 )}
               >
-                <img
+                <Image
                   src={dialogView.project.thumbnail}
                   alt={`${dialogView.project.title} project`}
-                  width={dialogView.project.key === "cih-lucky-race" ? 1917 : 1892}
-                  height={dialogView.project.key === "cih-lucky-race" ? 1078 : 861}
-                  decoding="sync"
+                  fill
+                  sizes="(max-width: 768px) 94vw, 760px"
+                  quality={90}
                   className={cn(
-                    "project-image h-full w-full",
+                    "project-image",
                     dialogView.project.thumbnail.includes("blank-project-thumb") ||
                       dialogView.project.key === "cih-lucky-race"
                       ? "object-cover object-center"

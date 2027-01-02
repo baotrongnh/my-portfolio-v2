@@ -218,7 +218,7 @@ export function BackgroundMusic() {
         ref={audioRef}
         src="/audio/background-music.mp3"
         loop
-        preload="metadata"
+        preload="none"
       />
 
       {/* Mute/Unmute Button — Top Left */}

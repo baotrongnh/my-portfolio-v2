@@ -3,7 +3,7 @@
     {
       "id": "ey",
       "company": "EY",
-      "logo": "/images/companies/ey.png",
+      "logo": "/images/companies/ey.webp",
       "companyUrl": "https://www.ey.com/vi_vn",
       "current": true,
       "location": {
@@ -44,7 +44,7 @@
     {
       "id": "mindx",
       "company": "MindX",
-      "logo": "/images/companies/mindx.png",
+      "logo": "/images/companies/mindx.webp",
       "companyUrl": "https://mindx.edu.vn",
       "current": true,
       "location": {
@@ -92,7 +92,7 @@
     {
       "id": "fpt-software",
       "company": "FPT Software",
-      "logo": "/images/companies/fpt-software.png",
+      "logo": "/images/companies/fpt-software.webp",
       "companyUrl": "https://fptsoftware.com",
       "current": false,
       "location": {
